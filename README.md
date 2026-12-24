@@ -1,18 +1,32 @@
 # term-llm-contrib
 
-Optional integrations for [term-llm](https://github.com/term-llm/term-llm).
-Each directory stands on its own. Nothing here is required to run term-llm.
+A community-maintained home for things people build for
+[term-llm](https://github.com/term-llm/term-llm): skills, extensions, plugins,
+agent setups, scripts, integrations, and examples. This is a shared repo where
+contributors can maintain their own projects and help with others.
 
-| Integration | Status | Try it |
+Everything here is opt-in. Each contribution has its own setup instructions,
+requirements, and level of maturity. Start with its README before installing it.
+
+## Browse contributions
+
+| Contribution | Type | What it does |
 | --- | --- | --- |
-| [Stream Deck](streamdeck/) | OpenDeck plugin for Linux · hardware validation pending | `make -C streamdeck preview` |
+| [Dot (`/dot`)](skills/dot/) | Skill | Saves a short task checkpoint in SQLite so you can pick it up in a fresh chat. |
+| [Stream Deck](streamdeck/) | OpenDeck plugin for Linux | Shows term-llm Hub activity on a Stream Deck. Try it without hardware with `make -C streamdeck preview`. |
 
-## What belongs here?
+## Contribute
 
-Keep devices, app-specific behaviour, packaging and installation here. Use
-public interfaces, not a sibling checkout, Go `internal` packages, or Hub's
-private database. If an integration needs a capability other clients could
-also use, propose that API in term-llm itself.
+Small examples and experiments are welcome alongside full integrations. Open a
+pull request with your contribution in its own directory, and add it to the table
+above. Use `skills/<name>/` for a skill; for other contributions, choose a path
+that makes it easy to find.
 
-Keep examples runnable with synthetic data. Never check in local profiles,
-credentials, hardware identifiers or session exports.
+Include a README that says what it does, what it needs, and how to try it. If it
+installs anything or stores data, explain where and how to remove it. Say what
+has been tested and use synthetic examples instead of real credentials, local
+profiles, device IDs, or session exports.
+
+Build against public term-llm interfaces so your contribution can run without a
+checkout of the core repo. Changes to the core CLI, Hub, or shared APIs belong in
+[term-llm](https://github.com/term-llm/term-llm).
