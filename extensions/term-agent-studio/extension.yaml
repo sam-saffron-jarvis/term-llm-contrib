@@ -1,0 +1,5 @@
+title: Agents
+description: Browse native agent definitions, edit user agents and customize built-in defaults.
+format_version: 1
+js: dist/main.js
+css: dist/host.css
