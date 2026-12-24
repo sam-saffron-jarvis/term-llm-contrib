@@ -133,3 +133,33 @@ func TestReadyReplacesRecent(t *testing.T) {
 		t.Fatal(g)
 	}
 }
+
+func TestOnlineYieldsToWaiting(t *testing.T) {
+	var b board
+	var s snapshot
+	for i := range 14 {
+		name := fmt.Sprintf("Agent%d", i)
+		s.online = append(s.online, session{id: identity{node: name}, title: name, url: name})
+	}
+	g := b.layout(s)
+	if g[0].Title != "14" || g[3].url != "Agent2" || g[homeKey] != (tile{}) {
+		t.Fatal(g)
+	}
+	b.navigate(0)
+	b.navigate(3)
+	if g = b.layout(s); g[0].Sub != "Online" || g[1].url != "Agent12" || g[3].Sub != "2 / 2" {
+		t.Fatal(g)
+	}
+	s.items[waiting] = []session{{id: identity{"n", "s"}, title: "Review", url: "request"}}
+	if g = b.layout(s); g[0].Sub != "Needs you" || g[1].url != "request" || g[2] != (tile{}) {
+		t.Fatal(g)
+	}
+	b.navigate(0)
+	if g = b.layout(s); g[0].Sub != "Needs you" || g[3].Title != "Next" || g[3].url != "request" {
+		t.Fatal(g)
+	}
+	s.items[waiting] = nil
+	if g = b.layout(s); g[0].Sub != "Online +" || g[1].url != "Agent0" || g[3].url != "Agent2" {
+		t.Fatal(g)
+	}
+}

@@ -23,7 +23,7 @@ var (
 	iconMasksOnce sync.Once
 	iconMasks     map[string]*image.Alpha
 	toneIcons     = map[string]string{
-		"wait": "question", "run": "", "recent": "", "ready": "ready", "failed": "failed",
+		"wait": "question", "online": "", "run": "", "recent": "", "ready": "ready", "failed": "failed",
 	}
 )
 

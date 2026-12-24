@@ -15,7 +15,7 @@ import (
 )
 
 // The observer never follows redirects, sends credentials to nodes, or shares
-// the browser's session. It only calls three GET endpoints on one Hub mount.
+// the browser's session. All activity requests are GETs on one Hub mount.
 type hub struct {
 	base       *url.URL
 	token      string
@@ -65,7 +65,7 @@ func (h *hub) conversation(node, resume string) string {
 var errAuth = errors.New("Hub authentication required")
 
 func (h *hub) get(ctx context.Context, endpoint string, dest any) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, h.base.String()+"api/"+endpoint, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, h.base.String()+endpoint, nil)
 	if err != nil {
 		return err
 	}
@@ -73,7 +73,16 @@ func (h *hub) get(ctx context.Context, endpoint string, dest any) error {
 	if h.token != "" {
 		req.Header.Set("Authorization", "Bearer "+h.token)
 	}
-	res, err := h.client.Do(req)
+	client := *h.client
+	if strings.HasPrefix(endpoint, "node/") && client.Jar != nil {
+		// Authenticate to Hub, but never let a proxied node response change
+		// the plugin's Hub session.
+		for _, cookie := range client.Jar.Cookies(req.URL) {
+			req.AddCookie(cookie)
+		}
+		client.Jar = nil
+	}
+	res, err := client.Do(req)
 	if err != nil {
 		return err
 	}
@@ -97,7 +106,7 @@ func (h *hub) get(ctx context.Context, endpoint string, dest any) error {
 }
 
 func (h *hub) changes(ctx context.Context, since *uint64) (uint64, error) {
-	endpoint := "changes"
+	endpoint := "api/changes"
 	if since != nil {
 		endpoint += fmt.Sprintf("?since=%d&timeout=15", *since)
 	}
@@ -116,15 +125,16 @@ func (h *hub) fetch(ctx context.Context) (snapshot, error) {
 	defer cancel()
 	var n nodesReply
 	var a attentionReply
-	if err := h.get(ctx, "nodes", &n); err != nil {
+	if err := h.get(ctx, "api/nodes", &n); err != nil {
 		return snapshot{}, err
 	}
-	if err := h.get(ctx, "attention?limit=500", &a); err != nil {
+	if err := h.get(ctx, "api/attention?limit=500", &a); err != nil {
 		return snapshot{}, err
 	}
 	if n.Nodes == nil || a.Input == nil || a.Inbox == nil {
 		return snapshot{}, errors.New("incomplete Hub response")
 	}
+	h.completeLegacyActive(ctx, &n, a)
 	return h.combine(n, a), nil
 }
 

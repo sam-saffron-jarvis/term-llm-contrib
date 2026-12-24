@@ -18,10 +18,10 @@ make check ARGS=-race                # isolated tests, vet and build
 make smoke                           # build bundle; run all three modes against fakes
 ```
 
-Preview scenes: `typical`, `finished`, `busy`, `recent`, `quiet`, `offline`, `probe`.
-Use `-lane wait`, `-lane run`, `-lane ready` or `-lane recent` (with `SCENE=recent`)
-for a list. The preview uses
-the same 144×144 PNG faces as the plugin, with a stand-in for Home. For the
+Preview scenes: `typical`, `finished`, `busy`, `online`, `recent`, `quiet`, `offline`, `probe`.
+Use `-lane wait`, `-lane run` or `-lane ready` for a list, or try
+`make preview SCENE=online FLAGS='-lane online'` to expand the agent list.
+The preview uses the same 144×144 PNG faces as the plugin, with a stand-in for Home. For the
 original interactive **design sketch**, open [preview.html](preview.html) in a
 browser. It uses separate synthetic data and does not connect to OpenDeck.
 
@@ -113,12 +113,13 @@ conversation route, not a backend URL. There is no approve or clear action.
 - **Sign in**: tap to pair in passkey mode. In bearer mode, check the token
   file and reload. **Offline**: check the address, mount and
   Hub availability. Retries back off up to 30 seconds.
-- Unreachable nodes and stale activity are skipped silently. **Next** opens
-  the oldest waiting request, then the newest unread result. It stays blank
-  when neither is available.
-- Counts show only usable conversations. **More in Hub** opens the dashboard
-  when a list is incomplete. Hub may supply only two running sessions per
-  node even when more are active.
+- Unreachable nodes and stale activity are skipped silently. Online status
+  comes from Hub reachability, even for nodes without session summaries.
+- Running sessions from the same agent each get their own key. Older Hubs
+  only list two active sessions per node. If the count is higher, the plugin
+  checks active rows in the recent list, then, only if needed, reads
+  `node/<id>/v1/sessions/status` through Hub. It never contacts a node directly.
+  If any links are still missing, **More in Hub** opens the dashboard.
 - Running and recent conversations use up to four lines for the title above the node
   name. Waiting and ready tiles keep their interaction or status icons.
   The project-specific icons in the sample data are illustrative.
@@ -139,8 +140,11 @@ conversation route, not a backend URL. There is no approve or clear action.
 ```
 
 - **Needs you** (amber): questions and approvals. **Next** opens the oldest
-  outstanding request, otherwise the newest unread result. It never approves,
-  clears or cancels work. It's idle if neither exists.
+  outstanding request. It never approves, clears or cancels work.
+- **Online** (green) replaces Needs you when nothing is waiting. The three
+  keys before Home open agent workspaces via Hub, most recent message first.
+  Tap the count to browse all reachable agents. With fewer than three agents,
+  **Next** can use the spare fourth key to open the newest unread result.
 - **Running** (ice): work in progress. A session waiting for input appears
   under Needs you instead, not in both rows.
 - **Ready** (blue): finished, unread results. A failure is still reviewable;

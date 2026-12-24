@@ -34,7 +34,13 @@ func example(name string) (snapshot, error) {
 		for i := 1; i <= 9; i++ {
 			add(ready, "PR "+strconv.Itoa(i), "Otto", "pr")
 		}
-	case "recent":
+	case "online", "recent":
+		if name == "online" {
+			s.items[waiting] = nil
+			for _, agent := range []string{"Nova", "Echo", "Pico", "Otto", "Byte", "Atlas", "Olive"} {
+				s.online = append(s.online, session{id: identity{node: agent}, title: agent})
+			}
+		}
 		s.items[running] = nil
 		add(running, "Review proxy costs", "Nova", "")
 		add(running, "Fix flaky tests", "Echo", "")

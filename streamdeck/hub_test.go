@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/cookiejar"
 	"net/http/httptest"
 	"strings"
 	"sync/atomic"
@@ -37,7 +38,7 @@ func TestHubURLs(t *testing.T) {
 	}
 }
 
-const nodesJSON = `{"nodes":[{"id":"n","name":"Nova","status":{"reachable":true},"sessions":{"active_count":6,"active":[
+const nodesJSON = `{"nodes":[{"id":"n","name":"Nova","status":{"reachable":true},"sessions":{"active_count":2,"active":[
  {"id":"a","short_title":"Same","resume_path":"/hub/node/n/chat/1"},
  {"id":"b","short_title":"Same","resume_path":"/hub/node/n/chat/2"}]}},
  {"id":"x","name":"Echo","status":{"reachable":true},"sessions":{"active":[{"id":"b","short_title":"Same","resume_path":"/hub/node/x/chat/3"}]}}]}`
@@ -57,6 +58,7 @@ func TestSnapshotOverlapStaleAndTruncation(t *testing.T) {
 	if err := json.Unmarshal([]byte(attnJSON), &a); err != nil {
 		t.Fatal(err)
 	}
+	n.Nodes[0].Sessions.ActiveCount = 6 // simulate an incomplete session summary
 	s := h.combine(n, a)
 	if len(s.items[waiting]) != 1 || s.items[waiting][0].icon != "shell" || len(s.items[running]) != 2 || len(s.items[ready]) != 1 || !s.items[ready][0].failed || s.more != [3]bool{false, true, true} {
 		t.Fatalf("snapshot: %+v", s)
@@ -73,7 +75,7 @@ func TestSnapshotOverlapStaleAndTruncation(t *testing.T) {
 	n.Nodes[0].Status.Reachable = false
 	a.HasMore = false
 	s = h.combine(n, a)
-	if g := new(board).layout(s); g[3] != (tile{}) || g[1] != (tile{}) || s.more != [3]bool{} {
+	if g := new(board).layout(s); g[3] != (tile{}) || g[1].Title != "Echo" || g[0].Title != "1" || s.more != [3]bool{} {
 		t.Fatal(g)
 	}
 
@@ -261,5 +263,108 @@ func TestRecentAcrossHub(t *testing.T) {
 	}
 	if g = b.layout(h.combine(n, a)); g[10].Title != "1" || g[11].Title != "Middle" || g[12] != (tile{}) {
 		t.Fatal(g)
+	}
+}
+
+func TestOnlineAgentShortcuts(t *testing.T) {
+	h, _ := newHub("https://hub.test/hub/", "")
+	var n nodesReply
+	if err := json.Unmarshal([]byte(`{"nodes":[
+		{"id":"empty","status":{"reachable":true}},
+		{"id":"alpha","name":"Alpha","status":{"reachable":true},"sessions":{"recent":[{"last_message_at":1},{"last_message_at":35}]}},
+		{"id":"beta-2","name":"Beta","status":{"reachable":true},"proxy_path":"https://other.test/","sessions":{"active":[{"last_message_at":42,"id":"s","resume_path":"/hub/node/beta-2/chat/1"}]}},
+		{"id":"gamma","status":{"reachable":true},"sessions":{"recent":[{"last_message_at":30}]}},
+		{"id":"offline","status":{"reachable":false},"sessions":{"recent":[{"last_message_at":99}]}},
+		{"id":"../unsafe","status":{"reachable":true}}
+	]}`), &n); err != nil {
+		t.Fatal(err)
+	}
+	var b board
+	a := attentionReply{Inbox: []attentionItem{{NodeID: "alpha", SessionID: "x", ResumePath: "/hub/node/alpha/chat/2"}}}
+	s := h.combine(n, a)
+	g := b.layout(s)
+	if g[0].Title != "4" || g[0].Sub != "Online +" || g[homeKey] != (tile{}) || g[10].Sub != "Ready" {
+		t.Fatal(g)
+	}
+	if g[1].Title != "Beta" || g[1].url != "https://hub.test/hub/node/beta-2/" || g[2].Title != "Alpha" || g[3].Title != "gamma" {
+		t.Fatal(g)
+	}
+	b.navigate(0)
+	if g = b.layout(s); g[0].Sub != "Online" || g[6].url != "https://hub.test/hub/node/empty/" {
+		t.Fatal(g)
+	}
+	b.navigate(0)
+	n.Nodes[0].Sessions.Recent = []nodeSession{{LastMessageAt: 80}}
+	if g = b.layout(h.combine(n, a)); g[1].Title != "empty" || g[3].Title != "Alpha" {
+		t.Fatal(g)
+	}
+}
+
+func TestAllRunningKeysOnOneNode(t *testing.T) {
+	const firstTwo = `{"id":"a","resume_path":"/hub/node/dev/chat/1"},{"id":"b","resume_path":"/hub/node/dev/chat/2"}`
+	const third = `{"id":"c","short_title":"Tests","active_children":true,"resume_path":"/hub/node/dev/chat/3"}`
+	for _, tc := range []struct {
+		name, active, recent string
+		status, missing      bool
+	}{
+		{"full Hub", firstTwo + "," + third, "", false, false},
+		{"older Hub with recent overlap", firstTwo, `{"id":"a","active_run":true},` + third, false, false},
+		{"older Hub outside recent window", firstTwo, "", true, false},
+		{"status unavailable", firstTwo, "", true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h, _ := newHub("https://hub.test/hub/", "")
+			h.client.Jar, _ = cookiejar.New(nil)
+			h.client.Jar.SetCookies(h.base, []*http.Cookie{{Name: sessionName, Value: "fixture", Path: "/hub/"}})
+			statusCalls := 0
+			h.client.Transport = transportFunc(func(r *http.Request) (*http.Response, error) {
+				if r.Method != http.MethodGet || r.URL.Host != "hub.test" {
+					t.Fatalf("unexpected request %s %s", r.Method, r.URL)
+				}
+				var body string
+				switch r.URL.Path {
+				case "/hub/api/nodes":
+					body = fmt.Sprintf(`{"nodes":[{"id":"dev","status":{"reachable":true},"sessions":{"active_count":3,"active":[%s],"recent":[%s]}}]}`, tc.active, tc.recent)
+				case "/hub/api/attention":
+					body = `{"nodes":[{"node_id":"dev","running_count":3}],"input_required":[],"inbox":[]}`
+				case "/hub/node/dev/v1/sessions/status":
+					statusCalls++
+					if c, err := r.Cookie(sessionName); err != nil || c.Value != "fixture" {
+						t.Fatal("missing Hub authentication")
+					}
+					if tc.missing {
+						return nil, fmt.Errorf("unavailable")
+					}
+					body = `{"sessions":[{"id":"idle","number":4},{"id":"a","number":1,"active_run":true},{"id":"b","number":2,"active_run":true},{"id":"c","number":3,"short_title":"Tests","active_children":true}]}`
+				default:
+					t.Fatalf("unexpected path %s", r.URL.Path)
+				}
+				headers := http.Header{}
+				if statusCalls > 0 {
+					headers.Add("Set-Cookie", sessionName+"=unexpected; Path=/hub/")
+				}
+				return &http.Response{StatusCode: 200, Header: headers, Body: io.NopCloser(strings.NewReader(body))}, nil
+			})
+			s, err := h.fetch(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if cookies := h.client.Jar.Cookies(h.base); len(cookies) != 1 || cookies[0].Value != "fixture" {
+				t.Fatal("proxied response changed the Hub session")
+			}
+			if (statusCalls == 1) != tc.status || statusCalls > 1 {
+				t.Fatalf("status requests: %d", statusCalls)
+			}
+			g := new(board).layout(s)
+			if tc.missing {
+				if g[5].Title != "2" || g[5].Sub != "Running +" || g[8] != (tile{}) {
+					t.Fatal(g)
+				}
+				return
+			}
+			if g[5].Title != "3" || g[5].Sub != "Running" || g[8].Title != "Tests" || g[8].url != "https://hub.test/hub/node/dev/chat/3" || g[9] != (tile{}) {
+				t.Fatal(g)
+			}
+		})
 	}
 }

@@ -76,7 +76,8 @@ base path (including `/hub/` when mounted there). Use these existing endpoints:
 | Request relative to Hub | Use | Limitation |
 | --- | --- | --- |
 | `GET api/attention` | Waiting requests, unread results, stale flags and counts | Running count, not running rows. Honour `has_more`. |
-| `GET api/nodes` | Named active sessions and `resume_path` | May probe backends and return only two active sessions per node. |
+| `GET api/nodes` | Named active sessions and `resume_path` | May probe backends. Older Hubs list only two active sessions per node. |
+| `GET node/<id>/v1/sessions/status` | Recover active rows missing from a legacy Hub's active and recent lists | Validated Hub proxy route only, with a shared two-second budget. |
 | `GET api/changes?since=N&timeout=15` | Long-poll for a new version | A wake-up, not a delta. Reconcile on timeout too. |
 
 - [x] Obtain a changes version **before** the initial snapshot. Maintain one

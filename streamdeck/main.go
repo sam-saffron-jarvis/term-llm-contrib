@@ -31,8 +31,8 @@ func run(ctx context.Context) error {
 	configPath := flag.String("config", "", "override plugin config path")
 	icon := flag.String("icon", "", "write a plugin icon PNG and exit")
 	output := flag.String("preview", "", "write an offline board PNG and exit")
-	scene := flag.String("scene", "typical", "preview: typical, finished, busy, recent, quiet, offline or probe")
-	lane := flag.String("lane", "", "expand preview lane: wait, run, ready or recent")
+	scene := flag.String("scene", "typical", "preview: typical, finished, busy, online, recent, quiet, offline or probe")
+	lane := flag.String("lane", "", "expand preview lane: wait, online, run, ready or recent")
 	page := flag.Int("page", 1, "expanded preview page")
 	flag.Parse()
 	if *callback != "" {

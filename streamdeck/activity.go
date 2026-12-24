@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -32,6 +33,7 @@ type attentionReply struct {
 }
 type nodeSession struct {
 	ID             string
+	Number         int64    `json:"number"`
 	Title          string   `json:"short_title"`
 	ResumePath     string   `json:"resume_path"`
 	Waiting        bool     `json:"interaction_required"`
@@ -71,20 +73,44 @@ func interactionIcon(kinds []string) string {
 	return ""
 }
 
-func (h *hub) combine(n nodesReply, a attentionReply) snapshot {
-	s := snapshot{hubURL: h.base.String()}
+// Match Hub's ValidateID: a single safe proxy path segment, at most 64 bytes.
+var nodeIDPattern = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$`)
+
+func newestFirst(a, b session) int { return cmp.Compare(b.lastMessageAt, a.lastMessageAt) }
+
+func (h *hub) onlineAgents(n nodesReply) ([]session, map[string]string) {
 	liveNames := map[string]string{}
-	counts := map[string]int{}
+	var online []session
 	for _, node := range n.Nodes {
-		if !node.Status.Reachable {
+		if !node.Status.Reachable || !nodeIDPattern.MatchString(node.ID) || liveNames[node.ID] != "" {
 			continue
 		}
-		name := node.Name
+		name := strings.TrimSpace(node.Name)
 		if name == "" {
 			name = node.ID
 		}
 		liveNames[node.ID] = name
+		// Reachability is independent of attention support. Even an agent
+		// with no session summaries can be opened via its Hub workspace.
+		var latest int64
+		for _, group := range [][]nodeSession{node.Sessions.Active, node.Sessions.Recent} {
+			for _, item := range group {
+				latest = max(latest, item.LastMessageAt)
+			}
+		}
+		online = append(online, session{
+			id: identity{node: node.ID}, title: name, lastMessageAt: latest,
+			url: h.base.JoinPath("node", node.ID+"/").String(),
+		})
 	}
+	slices.SortStableFunc(online, newestFirst)
+	return online, liveNames
+}
+
+func (h *hub) combine(n nodesReply, a attentionReply) snapshot {
+	online, liveNames := h.onlineAgents(n)
+	s := snapshot{hubURL: h.base.String(), online: online}
+	counts := map[string]int{}
 	for _, node := range a.Nodes {
 		if node.Stale || node.Capability == "lost" {
 			delete(liveNames, node.ID)
@@ -175,6 +201,6 @@ func (h *hub) recentSessions(n nodesReply, liveNames map[string]string, seen map
 			})
 		}
 	}
-	slices.SortStableFunc(recent, func(a, b session) int { return cmp.Compare(b.lastMessageAt, a.lastMessageAt) })
+	slices.SortStableFunc(recent, newestFirst)
 	return recent
 }

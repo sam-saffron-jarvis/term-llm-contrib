@@ -33,6 +33,7 @@ type session struct {
 // Lists are ordered by priority, not by the user's physical key positions.
 type snapshot struct {
 	items   [laneCount][]session
+	online  []session
 	recent  []session
 	more    [laneCount]bool // missing entries, not merely overflowing the visible slots
 	hubURL  string
@@ -40,8 +41,11 @@ type snapshot struct {
 	problem string          // no trustworthy board (e.g. signed out or disconnected)
 }
 
-// History is a display fallback only, never a target for Next.
+// Online and Recent are navigation shortcuts, never targets for Next.
 func (s snapshot) row(lane int) (laneStyle, []session) {
+	if lane == waiting && len(s.items[waiting]) == 0 {
+		return laneStyle{"Online", "online"}, s.online
+	}
 	if lane == ready && len(s.items[ready]) == 0 {
 		return laneStyle{"Recent", "recent"}, s.recent
 	}
@@ -55,10 +59,10 @@ type tile struct {
 type grid [15]tile
 
 type board struct {
-	pinned        [15]identity
-	expanded      bool
-	lane, page    int
-	showingRecent bool
+	pinned     [15]identity
+	expanded   bool
+	lane, page int
+	fallback   [laneCount]bool
 }
 
 func control(title, sub, icon string) tile {
@@ -78,22 +82,23 @@ func sessionTile(style laneStyle, s session) tile {
 // fill vacancies in Hub order. Never key by display title or by slice index.
 func (b *board) place(g *grid, lane int, data snapshot) {
 	style, items := data.row(lane)
+	fallback := style != lanes[lane]
 	first, size := 5*lane+1, 4
 	if lane == waiting {
-		size = 2
+		size = 2 // leave space for Next while there are requests
+		if fallback {
+			size = 3
+		}
 	}
 	slots := b.pinned[first : first+size]
-	if lane == ready {
-		// Recents must track the newest four, even if all four slots were full.
-		recent := style.tone == "recent"
-		if recent || b.showingRecent {
-			clear(slots)
-		}
-		if recent != b.showingRecent && b.lane == ready {
-			b.page = 0
-		}
-		b.showingRecent = recent
+	// Navigation rows follow the latest activity, not the previous key order.
+	if fallback || b.fallback[lane] {
+		clear(slots)
 	}
+	if fallback != b.fallback[lane] && b.lane == lane {
+		b.page = 0
+	}
+	b.fallback[lane] = fallback
 	remaining := make(map[identity]session, len(items))
 	for _, s := range items {
 		remaining[s.id] = s
@@ -119,7 +124,7 @@ func (b *board) place(g *grid, lane int, data snapshot) {
 		delete(remaining, s.id)
 	}
 	name := style.name
-	if len(items) > size || data.more[lane] {
+	if len(items) > size || (!fallback && data.more[lane]) {
 		name += " +"
 	}
 	g[first-1] = tile{Face: Face{Kind: "count", Tone: style.tone, Title: strconv.Itoa(len(items)), Sub: name}}
@@ -147,6 +152,9 @@ func (b *board) layout(s snapshot) grid {
 	if b.expanded {
 		return b.list(s)
 	}
+	if g[3] != (tile{}) { // the third online agent takes priority over a Ready shortcut
+		return g
+	}
 	for _, lane := range []int{waiting, ready} {
 		if items := s.items[lane]; len(items) > 0 {
 			g[3] = control("Next", "", "next")
@@ -161,7 +169,7 @@ func (b *board) list(s snapshot) grid {
 	var g grid
 	style, items := s.row(b.lane)
 	n := len(items)
-	if s.more[b.lane] {
+	if !b.fallback[b.lane] && s.more[b.lane] {
 		n++
 	}
 	const size = len(listSlots)
