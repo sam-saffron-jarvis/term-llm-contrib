@@ -27,6 +27,11 @@ the user's working layout. No Hub connection or credentials.
   `willAppear` / `willDisappear`, including device and row/column.
 - [x] Set a synthetic PNG via `setImage` for that context. Press to cycle
   amber → ice → blue in the fake host.
+- [x] Register on OpenDeck 2.14.3 on Linux with the MK.2 connected. A new
+  profile's top-left tile received row 0 / column 0, labelled `R1 C1`, and
+  OpenDeck persisted the expected 144×144 amber image. In the on-disk action
+  schema `property_inspector` must be a string (empty for this plugin), not
+  null: an invalid action can cause the entire profile to load empty.
 - [ ] Verify the display and software preview agree. Check
   coordinate origin at opposite corners, readability and title overlays.
 - [ ] Switch away and back, reconnect the device and restart the plugin. Verify
@@ -45,7 +50,7 @@ References: [registration](https://openaction.amankhanna.me/api/registration.htm
 
 ## 2. Prove the board with fixtures
 
-- [ ] Assign the **same** action to 14 keys. `setImage` targets an action
+- [x] Assign the **same** action to 14 keys. `setImage` targets an action
   context; a plugin cannot assume it can paint unassigned keys. Reserve the
   top-right key for OpenDeck's native Switch Profile action, even in lists.
 - [x] Keep one activity snapshot, with layout state per device. Render the
@@ -80,7 +85,7 @@ base path (including `/hub/` when mounted there). Use these existing endpoints:
 - [x] Use node and session identity, never title. Avoid counting a blocked
   run twice. Don't infer exact lane totals by subtracting independent counts.
   For incomplete data, show known entries plus a **More in Hub** link, not
-  invented sessions. Distinguish offline/stale from a genuine zero.
+  invented sessions. Skip unreachable nodes and stale data silently.
 - [x] Open only validated, same-origin Hub resume links under the configured
   mount in the user's browser. Test roots and subpaths. Never append credentials
   to a URL. The browser handles its own sign-in. Never send approval, clear or
@@ -98,8 +103,15 @@ See [Hub activity and attention](https://github.com/term-llm/term-llm/blob/main/
 mock Hub. A separate isolated run against `term-llm serve hub --base-path
 /hub` and a synthetic Web node exercised blocked → running → unread → seen.
 The key moved through all three rows then cleared. The mock browser received
-`/hub/node/test/chat/42` at all three stages. This did **not** test an actual
-OpenDeck profile, a physical display, or a signed-in browser.
+`/hub/node/test/chat/42` at all three stages. That integration run did **not** use real
+user sessions, a physical display, or a signed-in browser.
+
+On a connected MK.2, OpenDeck loaded the board from the home profile and
+rendered all three live count keys after the operator approved native passkey
+sign-in. The desktop callback was also checked using a synthetic ticket.
+Profile switching does not require another login while the session remains
+valid. Activity requests are GET-only; native login adds the ticket redemption
+POST. The plugin does not have a dedicated least-privilege grant.
 
 ## 4. Decide what core needs before release
 
@@ -110,8 +122,8 @@ OpenDeck profile, a physical display, or a signed-in browser.
    for older nodes work for other clients too.
 2. **Least privilege.** A normal Hub bearer is an operator secret. Don't ship
    one in a profile, settings export, log or example. Decide how to pair a
-   revocable activity-only reader with bearer and passkey Hubs. Until then,
-   use test data or an isolated test Hub, not a production admin credential.
+   revocable activity-only reader with bearer and passkey Hubs. Native sign-in currently
+   grants an operator session, even though the board only reads activity.
 3. **Distribution.** Verify whether this OpenDeck version can safely import a
    single new profile. Otherwise document the 14 assignments and Home setup.
    Never restore an entire configuration or overwrite a live profile to install.

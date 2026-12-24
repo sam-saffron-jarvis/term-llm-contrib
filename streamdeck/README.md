@@ -3,8 +3,8 @@
 A live view of term-llm conversations on a **15-key Stream Deck MK.2**.
 Target host: [OpenDeck](https://github.com/nekename/OpenDeck) 2.14.3 on Arch Linux.
 
-The Linux plugin is implemented and tested against a fake OpenAction host.
-**Physical testing is still needed.** OpenDeck stays in charge of the device.
+Tested with a real MK.2, OpenDeck 2.14.3 and a passkey Hub. OpenDeck stays
+in charge of the device.
 The plugin does not install itself, edit your profiles, or open the USB device.
 
 ## Try it without the hardware
@@ -18,8 +18,9 @@ make check ARGS=-race                # isolated tests, vet and build
 make smoke                           # build bundle; run all three modes against fakes
 ```
 
-Preview scenes: `typical`, `finished`, `busy`, `quiet`, `offline`, `probe`.
-Use `-lane wait`, `-lane run` or `-lane ready` for a list. The preview uses
+Preview scenes: `typical`, `finished`, `busy`, `recent`, `quiet`, `offline`, `probe`.
+Use `-lane wait`, `-lane run`, `-lane ready` or `-lane recent` (with `SCENE=recent`)
+for a list. The preview uses
 the same 144×144 PNG faces as the plugin, with a stand-in for Home. For the
 original interactive **design sketch**, open [preview.html](preview.html) in a
 browser. It uses separate synthetic data and does not connect to OpenDeck.
@@ -43,6 +44,9 @@ browser. It uses separate synthetic data and does not connect to OpenDeck.
    **Switch Profile** there, aimed at your usual profile. No config file also
    works: it defaults to the `typical` demo. Demo counts, Rows and Page work;
    simulated sessions never launch anything.
+6. On your normal profile, assign another native **Switch Profile** to a free
+   key, select the board as its destination and use `icons/hub.png` from the
+   installed bundle for the key image. The default layout is otherwise unchanged.
 
 For a separate diagnostic profile alongside a demo board, the action's
 per-key `settings` may contain `{"probe":true}`. Only demo mode honours this
@@ -53,7 +57,7 @@ To remove, switch to the previous profile and remove only the test profile and
 this bundle from OpenDeck. Remove the separate plugin config if no longer needed.
 No full profile restore or Hub changes are required.
 
-## Connect to a test Hub
+## Connect to Hub
 
 ```json
 {
@@ -63,13 +67,42 @@ No full profile restore or Hub changes are required.
 ```
 
 Set `hub_url` to the actual mount, including the base path (`/` if unmounted).
-Plain HTTP is accepted only on loopback. For a disposable bearer-protected Hub,
+Plain HTTP is accepted only on loopback.
+
+### Passkey Hub (Linux)
+
+Set `"passkey": true` alongside `"mode": "hub"` and your HTTPS `hub_url`.
+Use the public origin you sign into in the browser. Do not set `token_file`.
+
+1. Check `xdg-mime query default x-scheme-handler/termllm-auth`. Do not replace
+   an existing handler belonging to another app. If none is registered, copy
+   `term-llm-streamdeck.desktop.in` to
+   `~/.local/share/applications/term-llm-streamdeck.desktop`, replacing `@PLUGIN@`
+   with the absolute path to the **installed** `streamdeck` executable. Run
+   `update-desktop-database ~/.local/share/applications` and check the handler
+   again. Remove this entry and refresh that database when uninstalling.
+2. Reload the plugin and open the board. Press **Sign in** at the top left,
+   approve the native sign-in in your browser with your passkey, and allow it
+   to open **term-llm Stream Deck**. Keep the board visible until counts appear.
+   If the handoff times out, press Sign in again. A private `$XDG_RUNTIME_DIR`
+   is required for the single-use callback socket.
+3. The plugin redeems the one-time approval using Hub's native PKCE flow. It
+   receives its **own operator session**, not a restricted activity grant. It
+   never reads browser cookies. This session stays in memory across profile
+   switches, not plugin restarts. When it expires or the plugin restarts,
+   sign in again. To invalidate the session server-side, use Hub's session
+   management. OpenDeck can save key images containing session titles locally.
+
+### Bearer or loopback development Hub
+
+For a disposable bearer-protected Hub,
 add `"token_file": "/absolute/path/to/private-file"` to the object. Use a
 regular file containing only the token, readable by the owner only (`chmod 600`).
-Never put a token in a URL, profile or exported settings. **The plugin makes
-read-only requests, but a Hub operator bearer is NOT read-only.** Don't use a
-production admin credential. Passkey-only pairing isn't implemented. The browser
-signs in separately; the plugin doesn't transfer its token or read cookies.
+Never put a token in a URL, profile or exported settings. A Hub operator bearer
+is **not** read-only. Don't use a production admin token. For an isolated
+unauthenticated loopback test Hub, omit both `token_file` and `passkey`.
+
+### Activity and navigation
 
 One watcher serves all visible keys. It reads `api/changes` before the first
 snapshot, then long-polls for 15 seconds and refreshes on changes and timeouts.
@@ -77,16 +110,18 @@ snapshot, then long-polls for 15 seconds and refreshes on changes and timeouts.
 when the last tile disappears. Session keys run `xdg-open` on the Hub's own
 conversation route, not a backend URL. There is no approve or clear action.
 
-- **Sign in**: check the plugin credential and reload. Browser login alone
-  doesn't authenticate the plugin. **Offline**: check the address, mount and
+- **Sign in**: tap to pair in passkey mode. In bearer mode, check the token
+  file and reload. **Offline**: check the address, mount and
   Hub availability. Retries back off up to 30 seconds.
-- **Partial** replaces Next if node data is stale, unreachable or invalid. Tap
-  it to inspect Hub. Counts show only known usable conversations. **More in
-  Hub** in an expanded list opens the dashboard for missing entries. Hub may
-  supply only two running sessions per node even when more are active.
-- Live tiles show a status or interaction icon, the session title and node.
-  Labels are shortened to fit the embedded Go Bold font. The project-specific
-  icons in the sample data are illustrative.
+- Unreachable nodes and stale activity are skipped silently. **Next** opens
+  the oldest waiting request, then the newest unread result. It stays blank
+  when neither is available.
+- Counts show only usable conversations. **More in Hub** opens the dashboard
+  when a list is incomplete. Hub may supply only two running sessions per
+  node even when more are active.
+- Running and recent conversations use up to four lines for the title above the node
+  name. Waiting and ready tiles keep their interaction or status icons.
+  The project-specific icons in the sample data are illustrative.
 
 ## Profile layout
 
@@ -111,6 +146,11 @@ conversation route, not a backend URL. There is no approve or clear action.
 - **Ready** (blue): finished, unread results. A failure is still reviewable;
   give it an explicit red **Failed** marker. Visiting a result does not remove
   it until Hub reports it seen.
+- **Recent** (lavender) replaces Ready when there are no unread results.
+  It merges the recent conversations on Hub's node cards (up to four per
+  reachable node), newest message first, skipping active and waiting sessions.
+  Tap the count to browse the whole set. **Next** never opens history.
+  Ready returns automatically when a new result arrives.
 - **Counts** expand a row in place. Keep the top-right Home key fixed, use
   **Rows** to collapse and **Page** to cycle through groups of twelve. Empty
   slots do nothing. A `+` beside a count label indicates hidden entries.

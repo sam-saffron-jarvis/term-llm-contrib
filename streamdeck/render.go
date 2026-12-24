@@ -29,6 +29,7 @@ var (
 	tonePalettes          = map[string]tonePalette{
 		"wait":   {rgb(0xff, 0xbd, 0x54), rgb(0xff, 0xbd, 0x54), rgb(0x53, 0x37, 0x17), rgb(0x2b, 0x1c, 0x09)},
 		"run":    {rgb(0xb7, 0xe5, 0xee), rgb(0xb7, 0xe5, 0xee), rgb(0x2a, 0x41, 0x49), rgb(0x10, 0x25, 0x2d)},
+		"recent": {rgb(0xca, 0xbd, 0xff), rgb(0xca, 0xbd, 0xff), rgb(0x40, 0x34, 0x61), rgb(0x1d, 0x17, 0x32)},
 		"ready":  {rgb(0x74, 0xba, 0xff), rgb(0x74, 0xba, 0xff), rgb(0x18, 0x3f, 0x78), rgb(0x0a, 0x21, 0x49)},
 		"failed": {rgb(0xff, 0x92, 0x92), rgb(0xff, 0x92, 0x92), rgb(0x60, 0x23, 0x27), rgb(0x36, 0x0e, 0x15)},
 	}
@@ -91,6 +92,10 @@ func renderFace(f Face) image.Image {
 	default:
 		fillFace(dst, pal.top, pal.bottom, false, false)
 		icon := resolveIcon(kind, tone, iconName)
+		if kind == "session" && icon == "" && title != "" {
+			drawSessionText(dst, title, sub, pal.sub)
+			break
+		}
 		iconSize, titleSizes, iconGap := 54, []float64{26, 23, 20}, 9.0
 		if icon == "" {
 			titleSizes = []float64{28, 25}
@@ -185,25 +190,34 @@ func measureLine(face font.Face, s string, sizePx float64) fittedLine {
 	return fittedLine{text: s, face: face, bounds: bounds, advance: adv, capHeight: capH}
 }
 
-func fitText(s string, sizes []float64, maxWidth float64) fittedLine {
+func labelFace(size float64) font.Face {
+	face, err := opentype.NewFace(boldFont(), &opentype.FaceOptions{Size: size, DPI: 72, Hinting: font.HintingFull})
+	if err != nil {
+		panic(fmt.Sprintf("streamdeck: create face: %v", err))
+	}
+	return face
+}
+
+func boundedLabel(s string) string {
 	// Bound font work for arbitrarily long node or session names. Far fewer
 	// than 64 visible glyphs can fit on a key even at the smallest size.
 	for i, n := 0, 0; i < len(s); n++ {
 		if n == 64 {
-			s = s[:i] + "…"
-			break
+			return s[:i] + "…"
 		}
 		_, size := utf8.DecodeRuneInString(s[i:])
 		i += size
 	}
+	return s
+}
+
+func fitText(s string, sizes []float64, maxWidth float64) fittedLine {
+	s = boundedLabel(s)
 	var face font.Face
 	var smallest float64
 	for _, sz := range sizes {
 		smallest = sz
-		var err error
-		if face, err = opentype.NewFace(boldFont(), &opentype.FaceOptions{Size: sz, DPI: 72, Hinting: font.HintingFull}); err != nil {
-			panic(fmt.Sprintf("streamdeck: create face: %v", err))
-		}
+		face = labelFace(sz)
 		if line := measureLine(face, s, sz); line.widthPx() <= maxWidth {
 			return line
 		}
@@ -223,6 +237,72 @@ func fitText(s string, sizes []float64, maxWidth float64) fittedLine {
 		}
 	}
 	return measureLine(face, ellipsis, smallest)
+}
+
+// Find a word boundary within a key. Only split a long identifier when it
+// cannot fit even at the smallest size.
+func titleBreak(face font.Face, text string, split bool) int {
+	space := 0
+	for i, r := range text {
+		if r == ' ' {
+			space = i
+		}
+		if font.MeasureString(face, text[:i+utf8.RuneLen(r)]) > fixed.I(128) {
+			if space == 0 && split {
+				return i
+			}
+			return space
+		}
+	}
+	return len(text)
+}
+
+func wrapSessionTitle(title string) []fittedLine {
+	const smallest = 18.5
+	title = boundedLabel(title)
+	for _, size := range []float64{28, 25, 22, 20, smallest} {
+		face := labelFace(size)
+		limit := 3
+		if size <= 22 {
+			limit = 4
+		}
+		var lines []fittedLine
+		rest := title
+		for rest != "" && len(lines) < limit {
+			if size == smallest && len(lines) == limit-1 {
+				return append(lines, fitText(rest, []float64{size}, 128))
+			}
+			end := titleBreak(face, rest, size == smallest)
+			if end == 0 {
+				break
+			}
+			lines = append(lines, measureLine(face, rest[:end], size))
+			rest = strings.TrimSpace(rest[end:])
+		}
+		if rest == "" {
+			return lines
+		}
+	}
+	return nil
+}
+
+func drawSessionText(dst *image.RGBA, title, node string, nodeColor color.RGBA) {
+	lines := wrapSessionTitle(title)
+	bottom := float64(keySize)
+	if node != "" {
+		drawLine(dst, fitText(node, []float64{20, 18.5}, 128), 126, nodeColor, 72)
+		bottom = 108
+	}
+	if len(lines) == 0 {
+		return
+	}
+	capH := lines[0].capHeight
+	step := capH + 9
+	y := (bottom + capH - float64(len(lines)-1)*step) / 2
+	for _, line := range lines {
+		drawLine(dst, line, y, whiteInk, 72)
+		y += step
+	}
 }
 
 func drawLine(dst *image.RGBA, line fittedLine, baselineY float64, col color.RGBA, shadow uint8) {

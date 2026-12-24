@@ -58,7 +58,7 @@ func TestSnapshotOverlapStaleAndTruncation(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := h.combine(n, a)
-	if len(s.items[waiting]) != 1 || s.items[waiting][0].icon != "shell" || len(s.items[running]) != 2 || len(s.items[ready]) != 1 || !s.items[ready][0].failed || s.partial || s.more != [3]bool{false, true, true} {
+	if len(s.items[waiting]) != 1 || s.items[waiting][0].icon != "shell" || len(s.items[running]) != 2 || len(s.items[ready]) != 1 || !s.items[ready][0].failed || s.more != [3]bool{false, true, true} {
 		t.Fatalf("snapshot: %+v", s)
 	}
 	if s.items[running][1].url != "https://hub.test/hub/node/x/chat/3" {
@@ -66,12 +66,21 @@ func TestSnapshotOverlapStaleAndTruncation(t *testing.T) {
 	}
 	a.Nodes[0].Stale = true
 	s = h.combine(n, a)
-	if !s.partial || len(s.items[waiting]) != 0 || len(s.items[running]) != 1 || len(s.items[ready]) != 0 {
+	if s.more != [3]bool{false, false, true} || len(s.items[waiting]) != 0 || len(s.items[running]) != 1 || len(s.items[ready]) != 0 {
 		t.Fatal(s)
 	}
 	a.Nodes[0].Stale = false
 	n.Nodes[0].Status.Reachable = false
-	if g := new(board).layout(h.combine(n, a)); g[3].Title != "Partial" || g[3].url != s.hubURL || g[1] != (tile{}) {
+	a.HasMore = false
+	s = h.combine(n, a)
+	if g := new(board).layout(s); g[3] != (tile{}) || g[1] != (tile{}) || s.more != [3]bool{} {
+		t.Fatal(g)
+	}
+
+	// One offline node must not displace a request on a healthy node.
+	a.Input = append(a.Input, attentionItem{NodeID: "x", SessionID: "b", ResumePath: "/hub/node/x/chat/3"})
+	s = h.combine(n, a)
+	if g := new(board).layout(s); g[3].Title != "Next" || g[3].url != "https://hub.test/hub/node/x/chat/3" || g[0].Title != "1" || s.more != [3]bool{} {
 		t.Fatal(g)
 	}
 }
@@ -212,4 +221,45 @@ func TestWatchAuthenticationLossAndRecovery(t *testing.T) {
 			t.Fatal("did not recover")
 		}
 	})
+}
+
+func TestRecentAcrossHub(t *testing.T) {
+	h, _ := newHub("https://hub.test/hub/", "")
+	var n nodesReply
+	if err := json.Unmarshal([]byte(`{"nodes":[
+		{"id":"a","name":"Alpha","status":{"reachable":true},"sessions":{
+			"active":[{"id":"busy","resume_path":"/hub/node/a/chat/9"}],
+			"recent":[
+				{"id":"busy","last_message_at":90,"resume_path":"/hub/node/a/chat/9"},
+				{"id":"1","short_title":"Pinned","last_message_at":10,"resume_path":"/hub/node/a/chat/1"},
+				{"id":"2","short_title":"Latest","last_message_at":30,"resume_path":"/hub/node/a/chat/2"},
+				{"id":"bad","last_message_at":80,"resume_path":"/hub/node/b/chat/2"}]}},
+		{"id":"b","status":{"reachable":true},"sessions":{"recent":[
+				{"id":"1","short_title":"Middle","last_message_at":20,"resume_path":"/hub/node/b/chat/1"},
+				{"id":"hidden","active_children":true,"resume_path":"/hub/node/b/chat/8"},
+				{"id":"wait","interaction_required":true,"resume_path":"/hub/node/b/chat/7"}]}},
+		{"id":"c","status":{"reachable":false},"sessions":{"recent":[{"id":"1","resume_path":"/hub/node/c/chat/1"}]}}
+	]}`), &n); err != nil {
+		t.Fatal(err)
+	}
+	var b board
+	g := b.layout(h.combine(n, attentionReply{}))
+	if g[10].Sub != "Recent" || g[10].Title != "3" || g[3] != (tile{}) || g[14] != (tile{}) {
+		t.Fatal(g)
+	}
+	if g[11].Title != "Latest" || g[11].Sub != "Alpha" || g[12].url != "https://hub.test/hub/node/b/chat/1" || g[13].Title != "Pinned" {
+		t.Fatal(g)
+	}
+	// Recent reorders on new activity, even when every key was already assigned.
+	n.Nodes[0].Sessions.Recent[1].LastMessageAt = 50
+	if g = b.layout(h.combine(n, attentionReply{})); g[11].Title != "Pinned" {
+		t.Fatal(g)
+	}
+	var a attentionReply
+	if err := json.Unmarshal([]byte(`{"nodes":[{"node_id":"a","stale":true}]}`), &a); err != nil {
+		t.Fatal(err)
+	}
+	if g = b.layout(h.combine(n, a)); g[10].Title != "1" || g[11].Title != "Middle" || g[12] != (tile{}) {
+		t.Fatal(g)
+	}
 }

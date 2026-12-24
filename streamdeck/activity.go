@@ -1,6 +1,10 @@
 package main
 
-import "strings"
+import (
+	"cmp"
+	"slices"
+	"strings"
+)
 
 // Decode just the fields used by this display. Hub, not the plugin, sorts
 // requests oldest-first, results newest-first and nodes in dashboard order.
@@ -26,22 +30,33 @@ type attentionReply struct {
 	TotalInput  int  `json:"total_input_required"`
 	TotalUnseen int  `json:"total_unseen"`
 }
+type nodeSession struct {
+	ID             string
+	Title          string   `json:"short_title"`
+	ResumePath     string   `json:"resume_path"`
+	Waiting        bool     `json:"interaction_required"`
+	Kinds          []string `json:"pending_interaction_kinds"`
+	ActiveRun      bool     `json:"active_run"`
+	ActiveChildren bool     `json:"active_children"`
+	LastMessageAt  int64    `json:"last_message_at"`
+}
+
 type nodesReply struct {
-	ResolverError string `json:"resolver_error"`
-	Nodes         []struct {
+	Nodes []struct {
 		ID, Name string
 		Status   struct{ Reachable bool }
 		Sessions struct {
-			ActiveCount int `json:"active_count"`
-			Active      []struct {
-				ID         string
-				Title      string   `json:"short_title"`
-				ResumePath string   `json:"resume_path"`
-				Waiting    bool     `json:"interaction_required"`
-				Kinds      []string `json:"pending_interaction_kinds"`
-			}
+			ActiveCount    int `json:"active_count"`
+			Active, Recent []nodeSession
 		}
 	}
+}
+
+func sessionTitle(title string) string {
+	if title = strings.TrimSpace(title); title == "" {
+		return "Untitled"
+	}
+	return title
 }
 
 func interactionIcon(kinds []string) string {
@@ -57,28 +72,23 @@ func interactionIcon(kinds []string) string {
 }
 
 func (h *hub) combine(n nodesReply, a attentionReply) snapshot {
-	s := snapshot{hubURL: h.base.String(), partial: n.ResolverError != ""}
-	names := map[string]string{}
-	stale := map[string]bool{}
+	s := snapshot{hubURL: h.base.String()}
+	liveNames := map[string]string{}
 	counts := map[string]int{}
 	for _, node := range n.Nodes {
+		if !node.Status.Reachable {
+			continue
+		}
 		name := node.Name
 		if name == "" {
 			name = node.ID
 		}
-		names[node.ID] = name
-		if !node.Status.Reachable {
-			stale[node.ID] = true
-			s.partial = true
-		}
+		liveNames[node.ID] = name
 	}
 	for _, node := range a.Nodes {
 		if node.Stale || node.Capability == "lost" {
-			stale[node.ID] = true
-			s.partial = true
-		}
-		if node.Capability == "unavailable" {
-			s.partial = true
+			delete(liveNames, node.ID)
+			continue
 		}
 		counts[node.ID] = node.Running
 	}
@@ -87,22 +97,17 @@ func (h *hub) combine(n nodesReply, a attentionReply) snapshot {
 	seen := map[identity]bool{}
 	add := func(lane int, it attentionItem) {
 		id := identity{it.NodeID, it.SessionID}
-		if seen[id] {
+		if it.Stale || liveNames[id.node] == "" || seen[id] {
 			return
 		}
 		seen[id] = true
 		link := h.conversation(id.node, it.ResumePath)
-		if id.session == "" || it.Stale || stale[id.node] || names[id.node] == "" || link == "" {
-			s.partial = true
+		if id.session == "" || link == "" {
 			s.more[lane] = true
 			return
 		}
-		title := strings.TrimSpace(it.Title)
-		if title == "" {
-			title = "Untitled"
-		}
 		entry := session{
-			id: id, node: names[id.node], title: title, url: link,
+			id: id, node: liveNames[id.node], title: sessionTitle(it.Title), url: link,
 			icon:   interactionIcon(it.Kinds),
 			failed: it.Outcome == "failed" || it.Outcome == "orphaned",
 		}
@@ -112,6 +117,9 @@ func (h *hub) combine(n nodesReply, a attentionReply) snapshot {
 		add(waiting, it)
 	}
 	for _, node := range n.Nodes {
+		if liveNames[node.ID] == "" {
+			continue
+		}
 		if max(node.Sessions.ActiveCount, counts[node.ID]) > len(node.Sessions.Active) {
 			s.more[running] = true
 		}
@@ -136,5 +144,37 @@ func (h *hub) combine(n nodesReply, a attentionReply) snapshot {
 		s.more[waiting] = s.more[waiting] || input
 		s.more[ready] = s.more[ready] || results
 	}
+	if len(s.items[ready]) == 0 {
+		s.recent = h.recentSessions(n, liveNames, seen)
+	}
 	return s
+}
+
+// Hub orders each node's recent window separately and promotes pins. Merge
+// by last message time, keeping dashboard order for ties.
+func (h *hub) recentSessions(n nodesReply, liveNames map[string]string, seen map[identity]bool) []session {
+	var recent []session
+	for _, node := range n.Nodes {
+		name := liveNames[node.ID]
+		if name == "" {
+			continue
+		}
+		for _, item := range node.Sessions.Recent {
+			id := identity{node.ID, item.ID}
+			if item.ID == "" || seen[id] || item.Waiting || item.ActiveRun || item.ActiveChildren {
+				continue
+			}
+			link := h.conversation(node.ID, item.ResumePath)
+			if link == "" {
+				continue
+			}
+			seen[id] = true
+			recent = append(recent, session{
+				id: id, node: name, title: sessionTitle(item.Title),
+				url: link, lastMessageAt: item.LastMessageAt,
+			})
+		}
+	}
+	slices.SortStableFunc(recent, func(a, b session) int { return cmp.Compare(b.lastMessageAt, a.lastMessageAt) })
+	return recent
 }

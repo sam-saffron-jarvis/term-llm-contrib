@@ -103,3 +103,33 @@ func TestBoardPriorityAndLoss(t *testing.T) {
 		t.Fatal(g)
 	}
 }
+
+func TestReadyReplacesRecent(t *testing.T) {
+	var b board
+	var s snapshot
+	for i := range 14 {
+		id := fmt.Sprint(i)
+		s.recent = append(s.recent, session{id: identity{"n", id}, title: "Chat " + id, url: "recent/" + id})
+	}
+	g := b.layout(s)
+	if g[10].Sub != "Recent +" || g[10].Title != "14" || g[14].url != "recent/3" || g[3] != (tile{}) {
+		t.Fatal(g)
+	}
+	b.navigate(10)
+	b.navigate(3)
+	if g = b.layout(s); g[0].Sub != "Recent" || g[1].url != "recent/12" || g[3].Sub != "2 / 2" {
+		t.Fatal(g)
+	}
+	s.items[ready] = []session{{id: identity{"n", "3"}, title: "Result", url: "result"}}
+	if g = b.layout(s); g[0].Sub != "Ready" || g[1].url != "result" || g[2] != (tile{}) {
+		t.Fatal(g)
+	}
+	b.navigate(0)
+	if g = b.layout(s); g[10].Sub != "Ready" || g[11].url != "result" || g[3].url != "result" || g[14] != (tile{}) {
+		t.Fatal(g)
+	}
+	s.items[ready] = nil
+	if g = b.layout(s); g[10].Sub != "Recent +" || g[11].url != "recent/0" || g[3] != (tile{}) {
+		t.Fatal(g)
+	}
+}

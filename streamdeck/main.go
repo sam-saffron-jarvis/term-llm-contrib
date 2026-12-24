@@ -27,13 +27,17 @@ func run(ctx context.Context) error {
 	flag.StringVar(&args.uuid, "pluginUUID", "", "OpenDeck plugin UUID")
 	flag.StringVar(&args.register, "registerEvent", "", "OpenDeck registration event")
 	flag.String("info", "", "OpenDeck host metadata (not stored)")
+	callback := flag.String("callback", "", "receive a native Hub sign-in from the desktop")
 	configPath := flag.String("config", "", "override plugin config path")
 	icon := flag.String("icon", "", "write a plugin icon PNG and exit")
 	output := flag.String("preview", "", "write an offline board PNG and exit")
-	scene := flag.String("scene", "typical", "preview: typical, finished, busy, quiet, offline or probe")
-	lane := flag.String("lane", "", "expand preview lane: wait, run or ready")
+	scene := flag.String("scene", "typical", "preview: typical, finished, busy, recent, quiet, offline or probe")
+	lane := flag.String("lane", "", "expand preview lane: wait, run, ready or recent")
 	page := flag.Int("page", 1, "expanded preview page")
 	flag.Parse()
+	if *callback != "" {
+		return forwardCallback(*callback)
+	}
 	if *icon != "" {
 		return savePNG(*icon, renderFace(Face{Kind: "control", Icon: "hub", Title: "Hub", Tone: "ready"}))
 	}

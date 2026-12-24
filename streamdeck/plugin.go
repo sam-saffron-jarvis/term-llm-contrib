@@ -128,6 +128,13 @@ func (p *plugin) handle(e hostEvent) bool {
 			k.cycle = (k.cycle + 1) % laneCount
 			return true
 		}
+		if k.pos == 0 && p.data.signIn != nil {
+			select {
+			case p.data.signIn <- struct{}{}:
+			default:
+			}
+			return false
+		}
 		if k.shown.url != "" {
 			p.open(k.shown.url)
 			return false

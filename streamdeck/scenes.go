@@ -34,6 +34,17 @@ func example(name string) (snapshot, error) {
 		for i := 1; i <= 9; i++ {
 			add(ready, "PR "+strconv.Itoa(i), "Otto", "pr")
 		}
+	case "recent":
+		s.items[running] = nil
+		add(running, "Review proxy costs", "Nova", "")
+		add(running, "Fix flaky tests", "Echo", "")
+		s.items[ready] = nil
+		for _, item := range []struct{ title, node string }{
+			{"Stream Deck layout", "Pico"}, {"Hub sign-in flow", "Nova"},
+			{"Update the docs", "Echo"}, {"Search filters", "Otto"}, {"CLI flags", "Nova"},
+		} {
+			s.recent = append(s.recent, session{id: identity{item.node, item.title}, title: item.title, node: item.node})
+		}
 	case "quiet":
 		return snapshot{}, nil
 	case "offline":

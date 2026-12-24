@@ -21,6 +21,7 @@ type hub struct {
 	token      string
 	client     *http.Client
 	minRefresh time.Duration
+	openLogin  func(string)
 }
 
 func newHub(raw, token string) (*hub, error) {
@@ -156,6 +157,15 @@ func (h *hub) watch(ctx context.Context, out chan<- snapshot) {
 			}
 			nextProbe = time.Now().Add(h.minRefresh)
 			s, err = h.fetch(ctx)
+		}
+		if errors.Is(err, errAuth) && h.openLogin != nil {
+			if !h.awaitApproval(ctx, out) {
+				return
+			}
+			since = nil
+			nextProbe = time.Time{}
+			retry = time.Second
+			continue
 		}
 		if err != nil {
 			s = snapshot{problem: "Offline"}

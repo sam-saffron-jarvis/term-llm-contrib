@@ -40,12 +40,15 @@ func preview(scene, lane string, page int) (image.Image, error) {
 			b.layout(initial)
 		}
 		if lane != "" {
-			for i, meta := range lanes {
+			b.layout(s)
+			for i := range lanes {
+				meta, _ := s.row(i)
 				if lane == meta.tone {
 					b.navigate(5 * i)
 				}
 			}
-			if !b.expanded || page < 1 || page > max(1, (len(s.items[b.lane])+11)/12) {
+			_, items := s.row(b.lane)
+			if !b.expanded || page < 1 || page > max(1, (len(items)+11)/12) {
 				return nil, errors.New("invalid lane or page")
 			}
 			b.page = page - 1

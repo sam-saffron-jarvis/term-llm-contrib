@@ -23,7 +23,7 @@ var (
 	iconMasksOnce sync.Once
 	iconMasks     map[string]*image.Alpha
 	toneIcons     = map[string]string{
-		"wait": "question", "run": "run", "ready": "ready", "failed": "failed",
+		"wait": "question", "run": "", "recent": "", "ready": "ready", "failed": "failed",
 	}
 )
 
@@ -59,6 +59,9 @@ func loadIconMasks() map[string]*image.Alpha {
 // resolveIcon picks the icon name for a normalized Face. Explicit recognized
 // icons win; generic sessions fall back to a tone-derived status icon.
 func resolveIcon(kind, tone, icon string) string {
+	if kind == "session" && tone == "run" && icon == "run" {
+		return ""
+	}
 	if _, ok := loadIconMasks()[icon]; icon != "" && ok {
 		return icon
 	}

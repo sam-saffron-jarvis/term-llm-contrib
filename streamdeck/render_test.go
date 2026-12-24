@@ -189,7 +189,6 @@ func TestGenericSessionToneIcons(t *testing.T) {
 		wantIcon string
 	}{
 		{"wait", "question"},
-		{"run", "run"},
 		{"ready", "ready"},
 		{"failed", "failed"},
 		{"", "session"},
@@ -210,6 +209,43 @@ func TestGenericSessionToneIcons(t *testing.T) {
 		noIcon := mustRGBA(t, renderFace(Face{Kind: "control", Tone: tc.tone, Title: "Task", Sub: "Nova"}))
 		if bytes.Equal(generic.Pix, noIcon.Pix) {
 			t.Errorf("generic session for tone %q rendered without a status icon", tc.tone)
+		}
+	}
+}
+
+func TestSessionTitleSpace(t *testing.T) {
+	for _, icon := range []string{"", "unknown-icon", "run"} {
+		if got := resolveIcon("session", "run", icon); got != "" {
+			t.Errorf("unexpected running icon %q", got)
+		}
+	}
+	for _, tone := range []string{"run", "recent"} {
+		face := Face{Kind: "session", Tone: tone, Title: "Update Hub profile links", Sub: "Nova"}
+		before := mustRGBA(t, renderFace(face))
+		face.Title = "Update Hub profile tests"
+		after := mustRGBA(t, renderFace(face))
+		if bytes.Equal(before.Pix, after.Pix) {
+			t.Errorf("%s titles differing after the first line render identically", tone)
+		}
+	}
+}
+
+func TestSessionTitleWrap(t *testing.T) {
+	const title = "Review Bedrock proxy costs"
+	var words []string
+	for _, line := range wrapSessionTitle(title) {
+		words = append(words, line.text)
+	}
+	if len(words) < 2 || len(words) > 4 || strings.Join(words, " ") != title {
+		t.Fatalf("expected whole words on multiple lines, got %q", words)
+	}
+	lines := wrapSessionTitle(strings.Repeat("μ", 10000))
+	if len(lines) != 4 || !strings.HasSuffix(lines[3].text, "…") {
+		t.Fatal("expected four lines ending with an ellipsis")
+	}
+	for _, line := range lines {
+		if !utf8.ValidString(line.text) || line.widthPx() > 128 {
+			t.Fatalf("invalid or overflowing line %q", line.text)
 		}
 	}
 }

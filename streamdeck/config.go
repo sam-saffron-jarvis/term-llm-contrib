@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http/cookiejar"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,6 +16,7 @@ import (
 // settings. Live mode requires explicit local configuration.
 type config struct {
 	Mode      string `json:"mode"`
+	Passkey   bool   `json:"passkey"`
 	Scene     string `json:"scene"`
 	HubURL    string `json:"hub_url"`
 	TokenFile string `json:"token_file"`
@@ -40,7 +42,7 @@ func readConfig(file string) (config, error) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
 	if dec.Decode(&cfg) != nil || dec.Decode(new(any)) != io.EOF {
-		return config{}, errors.New("invalid plugin config; check mode, scene, hub_url and token_file")
+		return config{}, errors.New("invalid plugin config; check mode, scene, hub_url, passkey and token_file")
 	}
 	return cfg, nil
 }
@@ -56,6 +58,9 @@ func (cfg config) configure(p *plugin) error {
 		}
 		p.data = s
 	case "hub":
+		if cfg.Passkey && cfg.TokenFile != "" {
+			return errors.New("choose passkey or token_file, not both")
+		}
 		var token string
 		if cfg.TokenFile != "" {
 			if !filepath.IsAbs(cfg.TokenFile) {
@@ -79,6 +84,10 @@ func (cfg config) configure(p *plugin) error {
 		h, err := newHub(cfg.HubURL, token)
 		if err != nil {
 			return err
+		}
+		if cfg.Passkey {
+			h.client.Jar, _ = cookiejar.New(nil)
+			h.openLogin = p.open
 		}
 		p.watch = h.watch
 	default:

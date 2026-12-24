@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=term-llm Stream Deck
+NoDisplay=true
+Terminal=false
+Exec="@PLUGIN@" -callback %u
+MimeType=x-scheme-handler/termllm-auth;
