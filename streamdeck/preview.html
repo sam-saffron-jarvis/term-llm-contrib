@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Hub status rows · offline preview</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      max-width: 752px;
+      margin: 24px auto;
+      padding: 0 16px;
+      background: #e7e5df;
+      color: #1c2027;
+      font:
+        16px/1.45 Arial,
+        sans-serif;
+    }
+    h1 {
+      margin: 0;
+      letter-spacing: -0.04em;
+      font-size: clamp(24px, 5vw, 36px);
+    }
+    p {
+      margin: 4px 0 18px;
+    }
+    button {
+      border: 0;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+    button:disabled {
+      cursor: default;
+    }
+    button:focus-visible {
+      outline: 3px solid #018cff;
+      outline-offset: 2px;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 24px;
+    }
+    nav button {
+      background: #fff9;
+      font-size: 14px;
+      font-weight: bold;
+      padding: 9px 13px;
+      border-radius: 20px;
+    }
+    nav [aria-pressed='true'] {
+      color: white;
+      background: #21242a;
+    }
+    main {
+      container-type: inline-size;
+      margin-bottom: 42px;
+    }
+    #board {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 2.65cqw;
+      padding: 9.2cqw 6.75cqw 6.2cqw;
+      background: linear-gradient(145deg, #393a3d, #202124);
+      position: relative;
+      border-radius: 5.7cqw;
+      box-shadow:
+        inset 0 0.3cqw 0.2cqw #737577,
+        inset 0 0 0 0.25cqw #151619,
+        0 0.8cqw 0 #101114,
+        0 2.6cqw 3.6cqw -0.9cqw #14131899;
+    }
+    #board:before {
+      content: 'HUB  /  STATUS ROWS';
+      position: absolute;
+      top: 3cqw;
+      width: 100%;
+      text-align: center;
+      color: #acafb4;
+      font: bold 1.85cqw Arial;
+      letter-spacing: 0.32cqw;
+    }
+    #board button {
+      padding: 0.58cqw;
+      background: #070809;
+      border-radius: 3cqw;
+      aspect-ratio: 1;
+      min-width: 0;
+      box-shadow:
+        0 -0.2cqw 0.2cqw black,
+        0 0.19cqw 0.08cqw #fff4,
+        0 0.4cqw 0.6cqw #0004;
+    }
+    #board button:enabled:hover {
+      filter: brightness(1.25);
+    }
+    #board button:enabled:active {
+      transform: translateY(0.3cqw);
+    }
+    .face {
+      display: flex;
+      flex-direction: column;
+      gap: 0.66cqw;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      background: linear-gradient(160deg, var(--top, #323640), var(--bottom, #101217));
+      color: white;
+      font: bold 2.56cqw/1.04 Arial;
+      letter-spacing: -0.06cqw;
+      border-radius: 2.5cqw;
+      box-shadow:
+        inset 0 0.24cqw 0.2cqw #ffffff52,
+        inset 0 -0.35cqw 0.24cqw #0008,
+        inset 0 0 1.12cqw 0.13cqw #0009;
+    }
+    .wait {
+      --color: #ffbd54;
+      --top: #533717;
+      --bottom: #2b1c09;
+    }
+    .run {
+      --color: #b7e5ee;
+      --top: #2a4149;
+      --bottom: #10252d;
+    }
+    .ready {
+      --color: #74baff;
+      --top: #183f78;
+      --bottom: #0a2149;
+    }
+    .failed {
+      --color: #ff9292;
+      --top: #602327;
+      --bottom: #360e15;
+    }
+    .empty {
+      --top: #16171a;
+      --bottom: #0a0a0c;
+    }
+    svg {
+      color: var(--color, #edf1f8);
+      width: 5cqw;
+      height: 5cqw;
+    }
+    .face small {
+      color: var(--color, #dde4ef);
+      font-size: 1.96cqw;
+    }
+    .count .face {
+      background: linear-gradient(#ffffff60, transparent), var(--color);
+      color: #0d1520;
+      font-size: 6.2cqw;
+      gap: 0.15cqw;
+    }
+    .count small {
+      color: inherit;
+      font-size: 2.03cqw;
+    }
+    #detail {
+      border-top: 1px solid #2223;
+      padding-top: 12px;
+    }
+  </style>
+  <h1>Hub × Stream Deck</h1>
+  <p>Offline prototype · Try the keys with sample sessions.</p>
+  <nav aria-label="Sample activity">
+    <button>Typical</button>
+    <button>Index finishes</button>
+    <button>Busy</button>
+    <button>Quiet</button>
+    <button>Offline</button>
+  </nav>
+  <main><div id="board" aria-label="Status rows"></div></main>
+  <p id="detail" role="status"></p>
+  <script>
+    // Fixed synthetic examples only. No Hub, controller or network access.
+    const paths = {
+      shell: 'M4 6l6 6-6 6M13 18h7',
+      theme:
+        'M12 3a9 9 0 1 0 0 18c2 0 2.6-1.8 1.6-3.2-1.1-1.7.1-3.5 2-3.5h2C23.7 14.3 21.7 3 12 3ZM6.7 11h.1M10 7.4h.1M15 7.5h.1M17.7 10.8h.1',
+      pr: 'M5 9v6M14 5h1q4 0 4 4v6M14 2l-3 3 3 3M8 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0M8 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M22 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+      index: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6',
+      ios: 'M8 2h8q2 0 2 2v16q0 2-2 2H8q-2 0-2-2V4q0-2 2-2M11 18.5h2',
+      docs: 'M12 6q-4-3-10-1v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
+      csv: 'M4 3h16v18H4zM4 9h16M4 15h16M10 3v18',
+      login: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 15v2',
+      cache: 'M4 6c0-5 16-5 16 0s-16 5-16 0v12c0 5 16 5 16 0V6M4 12c0 5 16 5 16 0',
+      cli: 'M3 5h18v14H3zM7 9l3 3-3 3M13 15h4',
+      hub: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+      next: 'M3 12h15M12 5l7 7-7 7M22 5v14',
+      back: 'M20 12H4m7-7-7 7 7 7',
+      failed: 'M12 8v5M12 17v.1M12 2 1 21h22z',
+    };
+    const lanes = { wait: 'Needs you', run: 'Running', ready: 'Ready' };
+    const samples = [
+      [
+        'wait',
+        'Shell',
+        'Nova',
+        'shell',
+        'Integration tests need shell approval. Opening this conversation does not approve them.',
+      ],
+      ['wait', 'Theme', 'Pico', 'theme', 'Choose a default theme for the editor.'],
+      ['run', 'PR 84', 'Nova', 'pr', 'Review the login refactor.'],
+      ['run', 'Index', 'Echo', 'index', 'Rebuild the search index.'],
+      ['run', 'iOS', 'Pico', 'ios', 'Build the iOS preview.'],
+      ['run', 'Docs', 'Otto', 'docs', 'Update the Hub guide.'],
+      ['ready', 'CSV', 'Echo', 'csv', 'Download the usage report.'],
+      ['ready', 'Login', 'Byte', 'login', 'Review the passkey test results.'],
+      ['ready', 'Cache', 'Byte', 'cache', 'Compare session cache sizes.'],
+      ['ready', 'CLI', 'Otto', 'cli', 'Review changes to CLI help.'],
+    ];
+    const board = document.querySelector('#board');
+    const detail = document.querySelector('#detail');
+    const scenes = document.querySelectorAll('nav button');
+    let scene, sessions;
+
+    function choose(name) {
+      scene = name;
+      for (const button of scenes)
+        button.setAttribute('aria-pressed', button.textContent === scene);
+      sessions = samples.map(([state, title, node, icon, description]) => ({
+        state,
+        title,
+        node,
+        icon,
+        description,
+      }));
+      if (scene === 'Index finishes') {
+        const index = sessions.find((s) => s.icon === 'index');
+        index.state = 'ready';
+        index.description = 'The new search index is ready for review.';
+      }
+      if (scene === 'Busy') {
+        sessions.push({
+          state: 'wait',
+          title: 'Access',
+          node: 'Echo',
+          icon: 'login',
+          description: 'Confirm workspace access in the conversation.',
+        });
+        sessions.unshift({
+          state: 'ready',
+          title: 'Failed',
+          node: 'Nova',
+          icon: 'failed',
+          description: 'The build failed. Inspect the compiler output.',
+        });
+        for (let i = 1; i <= 9; i++)
+          sessions.push({
+            state: 'ready',
+            title: `PR ${i}`,
+            node: 'Otto',
+            icon: 'pr',
+            description: `Read review ${i}.`,
+          });
+      }
+      if (scene === 'Quiet' || scene === 'Offline') sessions = [];
+      rows();
+    }
+
+    function key(slot, style, title, sub, icon, action) {
+      const button = board.children[slot];
+      button.disabled = !action;
+      button.onclick = action;
+      button.className = style;
+      button.setAttribute('aria-label', [String(title), sub].filter(Boolean).join(' ') || 'Unused');
+      const image = icon
+        ? `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[icon]}"/></svg>`
+        : '';
+      button.innerHTML = `<span class="face">${image}${title}${sub ? `<small>${sub}</small>` : ''}</span>`;
+    }
+    function clear() {
+      for (let i = 0; i < 15; i++) key(i, 'empty', '');
+      key(4, '', 'Home', '', 'hub', () => {
+        detail.textContent =
+          'OpenDeck would switch back to your usual profile, independently of Hub.';
+      });
+    }
+    function openSession(s) {
+      detail.textContent = `Would open ${s.node} / ${s.title} (${lanes[s.state]}). ${s.description}`;
+    }
+    function sessionKey(slot, s) {
+      key(slot, s.icon === 'failed' ? 'failed' : s.state, s.title, s.node, s.icon, () =>
+        openSession(s),
+      );
+    }
+    function rows() {
+      clear();
+      if (scene === 'Offline') {
+        key(0, 'failed', 'Offline', 'Hub', 'failed');
+        detail.textContent =
+          'Hub unreachable. Session keys are disabled; Home still belongs to OpenDeck.';
+        return;
+      }
+      const next =
+        sessions.find((s) => s.state === 'wait') || sessions.find((s) => s.state === 'ready');
+      if (next) key(3, '', 'Next', '', 'next', () => openSession(next));
+      Object.entries(lanes).forEach(([state, label], row) => {
+        const items = sessions.filter((s) => s.state === state);
+        const capacity = row === 0 ? 2 : 4;
+        key(
+          row * 5,
+          `count ${state}`,
+          items.length,
+          label + (items.length > capacity ? ' +' : ''),
+          null,
+          () => list(label, items, 0),
+        );
+        // The finished Index leaves a gap; don't move iOS or Docs under a finger.
+        const visible =
+          scene === 'Index finishes' ? sessions.filter((s, i) => samples[i][0] === state) : items;
+        visible.slice(0, capacity).forEach((s, i) => {
+          if (s.state === state) sessionKey(row * 5 + i + 1, s);
+        });
+      });
+      detail.textContent =
+        scene === 'Index finishes'
+          ? 'Index finished. Its old slot is empty. Tap Ready to find the new result.'
+          : scene === 'Quiet'
+            ? 'Hub is connected. There are no requests, running sessions or unread results.'
+            : 'Counts expand a row. Next opens the oldest request, then the newest unread result. Home leaves this profile.';
+    }
+    function list(label, items, page) {
+      clear();
+      const pages = Math.max(1, Math.ceil(items.length / 12));
+      key(0, '', 'Rows', '', 'back', rows);
+      key(
+        3,
+        '',
+        'Page',
+        `${page + 1} / ${pages}`,
+        'next',
+        pages > 1 ? () => list(label, items, (page + 1) % pages) : null,
+      );
+      const slots = [1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+      items.slice(page * 12, page * 12 + 12).forEach((s, i) => sessionKey(slots[i], s));
+      detail.textContent = `${label}: ${items.length}. ${pages > 1 ? 'Page cycles through the list. ' : ''}Rows returns to the board.`;
+    }
+    for (let i = 0; i < 15; i++) board.append(document.createElement('button'));
+    for (const button of scenes) button.onclick = () => choose(button.textContent);
+    choose('Typical');
+  </script>
+</html>

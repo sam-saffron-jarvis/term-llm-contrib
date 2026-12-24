@@ -1,0 +1,23 @@
+{
+  "Name": "term-llm Hub",
+  "Description": "Jump to conversations from Hub status rows on a 5 x 3 Stream Deck.",
+  "Author": "term-llm contributors",
+  "Version": "0.1.0",
+  "CodePathLin": "streamdeck",
+  "Icon": "icons/hub",
+  "Category": "term-llm Hub",
+  "CategoryIcon": "icons/hub",
+  "OS": [{ "Platform": "linux" }],
+  "Actions": [
+    {
+      "Name": "Hub Tile",
+      "UUID": "com.term-llm.hub.tile",
+      "Icon": "icons/hub",
+      "States": [{ "Image": "icons/hub", "ShowTitle": false }],
+      "Controllers": ["Keypad"],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "Tooltip": "Place on each key except Home (top right). Position determines the action."
+    }
+  ]
+}
