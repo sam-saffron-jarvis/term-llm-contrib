@@ -13,6 +13,7 @@ requirements, and level of maturity. Start with its README before installing it.
 | Contribution | Type | What it does |
 | --- | --- | --- |
 | [Dot (`/dot`)](skills/dot/) | Skill | Saves a short task checkpoint in SQLite so you can pick it up in a fresh chat. |
+| [Skills](extensions/term-skills/) | Web extension | Edit `SKILL.md` and its files from the sidebar, preview arguments, and review AI drafts before saving. |
 | [Stream Deck](streamdeck/) | OpenDeck plugin for Linux | Shows term-llm Hub activity on a Stream Deck. Try it without hardware with `make -C streamdeck preview`. |
 
 ## Contribute

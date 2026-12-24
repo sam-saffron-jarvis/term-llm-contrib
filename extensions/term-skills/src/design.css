@@ -15,12 +15,22 @@
 #top:has(+ #scroll #body:empty) {
   min-height: var(--head);
 }
-.smallback {
-  display: none;
+#top .close-skills {
+  width: 44px;
+  height: 44px;
+  margin-right: -6px;
+  border-radius: 50%;
+  color: var(--ink);
 }
-.collapsed .smallback,
-.focus .smallback {
-  display: inline-flex;
+.close-skills svg {
+  width: 34px;
+  height: 34px;
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--wash);
+}
+#top .close-skills:hover svg {
+  background: transparent;
 }
 #pop {
   max-height: 65dvh;
@@ -183,10 +193,6 @@ pre.sampleout {
   }
 }
 @media (max-width: 699px) {
-  .smallback {
-    display: inline-flex;
-    margin-left: -7px;
-  }
   #top {
     padding-inline: 14px;
   }

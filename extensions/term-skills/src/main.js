@@ -19,8 +19,8 @@ export function activate(ui) {
   if (actions) new MutationObserver(place).observe(actions, { childList: true });
   let module;
   async function open(requested) {
-    if (btn.disabled) return;
-    btn.disabled = true;
+    // Keep keyboard focus on the launcher so the dialog can restore it on close.
+    if (btn.hasAttribute('aria-busy')) return;
     btn.setAttribute('aria-busy', 'true');
     try {
       module ??= import('./studio.js').then(({ studio }) =>
@@ -31,13 +31,13 @@ export function activate(ui) {
         }),
       );
       const view = await module;
-      btn.disabled = false;
+      // A mobile sidebar is itself a modal. Don't leave it over the chat.
+      sidebar.closest('[aria-modal="true"]')?.querySelector('#sidebarCloseBtn')?.click();
       view(requested);
     } catch (err) {
       module = null;
       alert('Could not open Skills. Reload the page and try again.\n' + err.message);
     } finally {
-      btn.disabled = false;
       btn.removeAttribute('aria-busy');
     }
   }

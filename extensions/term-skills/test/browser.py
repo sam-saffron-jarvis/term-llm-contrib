@@ -267,8 +267,20 @@ def run(mode):
 
 def flows(p, tree):
     p.locator("#promptInput").fill("This stays in the chat composer.")
-    p.locator("#termSkillsButton").click()
-    w = start(p)
+    # Hold the first catalog read. Closing must not wait for the network or
+    # start a second request on an immediate reopen.
+    pending = []
+    p.route("**/admin/skills/files", lambda route: pending.append(route), times=1)
+    launch = p.locator("#termSkillsButton")
+    launch.click()
+    w = p.locator("#termSkillsWindow")
+    close = w.get_by_role("button", name="Close Skills and return to chat")
+    close.click()
+    expect(w).not_to_be_visible()
+    launch.click()
+    expect(w.locator("#body")).to_contain_text("Loading skills")
+    pending.pop().continue_()
+    start(p)
     L = w.locator
 
     def click(cmd, value=""):
@@ -300,7 +312,9 @@ def flows(p, tree):
     L("#desc").fill("Real draft")
     click("more")
     click("pin")
-    click("chat")
+    close.click()
+    expect(w).not_to_be_visible()
+    expect(p.locator("#termSkillsButton")).to_be_focused()
     expect(p.locator("#promptInput")).to_have_value("This stays in the chat composer.")
     expect(p.locator("#termSkillsButton .new-chat-draft-dot")).to_be_visible()
     p.locator("#termSkillsButton").click()
@@ -497,9 +511,34 @@ def mobile(p, mode):
     L("#query").fill("wine")
     L('.skill[data-v="wine-cellar"]').click()
     expect(L("#hero")).to_contain_text("wine-cellar")
-    L(".smallback").click()
+    close = w.get_by_role("button", name="Close Skills and return to chat")
+    close.tap()
     expect(w).not_to_be_visible()
-    print("PASS phone drawer, files, source, search and return")
+    assert "skills=" not in p.url
+
+    # Exercise the real mobile entry path, not just the deep link.
+    chat = p.locator("#promptInput")
+    menu = p.locator("#mobileMenuBtn")
+    chat.fill("Message in progress")
+    original_url = p.url
+    menu.tap()
+    p.locator("#termSkillsButton").tap()
+    expect(L("#hero")).to_contain_text("wine-cellar")
+    L("#desc").fill("Unsaved skill draft")
+    box = close.bounding_box()
+    assert box["width"] >= 44 and box["height"] >= 44
+    close.tap()
+    expect(w).not_to_be_visible()
+    expect(menu).to_have_attribute("aria-expanded", "false")
+    expect(chat).to_have_value("Message in progress")
+    assert p.url == original_url
+    menu.tap()
+    p.locator("#termSkillsButton").tap()
+    expect(L("#desc")).to_have_value("Unsaved skill draft")
+    p.keyboard.press("Escape")
+    expect(w).not_to_be_visible()
+    expect(menu).to_have_attribute("aria-expanded", "false")
+    print("PASS phone drawers, deep link, close, Escape and both drafts")
 
 
 def ai(p, tree):

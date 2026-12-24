@@ -30,8 +30,16 @@ const assert = require('node:assert/strict');
     await L('#desc').fill('Changed from WebKit');
     await L('[data-a=save]').tap();
     await L('.saved').waitFor();
-    await L('.smallback').tap();
+    const close = w.getByRole('button', { name: 'Close Skills and return to chat' });
+    await close.tap();
     await w.waitFor({ state: 'hidden' });
+    const menu = p.locator('#mobileMenuBtn');
+    await menu.tap();
+    await p.locator('#termSkillsButton').tap();
+    await L('#desc').waitFor();
+    await close.tap();
+    await w.waitFor({ state: 'hidden' });
+    assert.equal(await menu.getAttribute('aria-expanded'), 'false');
     assert.deepEqual(errors, []);
     console.log('PASS WebKit touch layout, drawer, script, search, update, back to chat');
   } finally {

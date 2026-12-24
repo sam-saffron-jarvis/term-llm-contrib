@@ -23,6 +23,7 @@ const button = (a, c, cls = '', title = '', v = '') =>
   `<button type="button" data-a="${a}" ${v !== '' ? `data-v="${e(v)}"` : ''} class="${cls}" ${title ? `title="${e(title)}" aria-label="${e(title)}"` : ''}>${c}</button>`;
 const ib = (a, n, title, cls = '', v = '', size = 17) =>
   button(a, i(n, size), 'ib ' + cls, title, v);
+const closeSkills = ib('chat', 'X', 'Close Skills and return to chat', 'close-skills', '', 21);
 const opt = (a, n, label, val = '', cls = '') =>
   button(a, i(n, 16) + e(label), 'option ' + cls, '', val);
 const help = (t) => ib('help', 'Info', t, 'help', t, 14);
@@ -202,6 +203,7 @@ export function studio(ui, signalDirty) {
     checkTimer,
     previewTimer,
     aiRequest,
+    opening = false,
     busy = false,
     nested = true,
     validation,
@@ -348,9 +350,7 @@ export function studio(ui, signalDirty) {
     clearPanels();
     app.classList.remove('focus', 'collapsed');
     list();
-    $('#top').innerHTML =
-      button('chat', i('ArrowLeft') + 'Back to chat', 'back') +
-      button('library', i('PanelLeft') + 'Skills', 'back');
+    $('#top').innerHTML = button('library', i('PanelLeft') + 'Skills', 'back') + closeSkills;
     $('#hero').innerHTML = '';
     $('#tabs').innerHTML = '';
     $('#body').innerHTML =
@@ -518,7 +518,7 @@ export function studio(ui, signalDirty) {
   function top() {
     const s = cur;
     $('#top').innerHTML =
-      `<div class="crumbs">${ib('chat', 'ArrowLeft', 'Back to chat', 'smallback')}${button('toggle', i('PanelLeft', 18) + '<span>Skills</span>', 'ib expand', 'Show skills')} ${button('library', 'Skills', 'clib')}<span class="sep">/</span>${button('root', e(name(s)), 'truncate cname')}<span class="sep">/</span><b class="truncate">${e(simple(s.open))}</b></div><div class="actions">${ib('files', 'FolderTree', 'Skill files and invocation', 'compactfiles')} ${button('try', i('Play', 14) + '<span>Try skill</span>', 'btn try', 'Try skill')}<span id="save"></span>${ib('more', 'Ellipsis', 'More actions', 'more', '', 19)}</div>`;
+      `<div class="crumbs">${button('toggle', i('PanelLeft', 18) + '<span>Skills</span>', 'ib expand', 'Show skills')} ${button('library', 'Skills', 'clib')}<span class="sep">/</span>${button('root', e(name(s)), 'truncate cname')}<span class="sep">/</span><b class="truncate">${e(simple(s.open))}</b></div><div class="actions">${ib('files', 'FolderTree', 'Skill files and invocation', 'compactfiles')} ${button('try', i('Play', 14) + '<span>Try skill</span>', 'btn try', 'Try skill')}<span id="save"></span>${ib('more', 'Ellipsis', 'More actions', 'more', '', 19)}${closeSkills}</div>`;
   }
   function hero() {
     const s = cur;
@@ -1618,6 +1618,7 @@ export function studio(ui, signalDirty) {
       escape();
       return;
     }
+    if (opening) return;
     if (dialog.open) {
       if (ev.key === 'Enter' && (ev.target.matches('input:not([type=file])') || cmd)) {
         ev.preventDefault();
@@ -1658,6 +1659,7 @@ export function studio(ui, signalDirty) {
     if (win.open) return;
     win.showModal();
     $('#toast').hidden = true;
+    if (opening) return; // Reopening during the same read: reuse it.
     if (cur && (unsaved(cur) || dirty()) && !requested) {
       if ($('#desc')) fit($('#desc'));
       return;
@@ -1666,7 +1668,20 @@ export function studio(ui, signalDirty) {
     const path = cur?.name === preferred ? cur.open : null,
       view = path ? cur.view : null;
     blank('Loading skills…');
-    run(() => locked(() => refresh(preferred, path, view)));
+    // Unlike a save, the initial read needn't block closing the dialog.
+    const controls = [side, $('#top [data-a=library]'), $('#status')];
+    opening = true;
+    win.setAttribute('aria-busy', 'true');
+    for (const el of controls) el.inert = true;
+    refresh(preferred, path, view)
+      .catch((err) => {
+        if (win.open) error(err); // Never pop a late error over the chat.
+      })
+      .finally(() => {
+        opening = false;
+        win.removeAttribute('aria-busy');
+        for (const el of controls) el.inert = false;
+      });
     document.fonts.ready.then(() => {
       if ($('#desc')) fit($('#desc'));
     });
