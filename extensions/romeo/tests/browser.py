@@ -103,6 +103,27 @@ def exercise(browser, mobile):
     assert ev('document.activeElement.id') == 'promptInput'
     tick(700)
     assert ev('dog.dataset.act') == 'chase'
+    # Sample actual rendered ball centres through pickup, reversal and release.
+    # Each frame has one ball, either on the rail or parented to the muzzle.
+    ev("""() => {
+      window.samples = [];
+      function sample() {
+        if (!dog.dataset.act) return;
+        const visible = ['.romeo-held', '.romeo-ball'].map(s => document.querySelector(s).getBoundingClientRect()).filter(b => b.width > 0);
+        samples.push([dog.dataset.act, ...visible.map(b => [b.x+b.width/2, b.y+b.height/2])]);
+        requestAnimationFrame(sample);
+      }
+      requestAnimationFrame(sample);
+    }""")
+    tick(14500)
+    frames = ev('samples')
+    assert {'pick', 'turn', 'carry', 'drop'}.issubset({f[0] for f in frames})
+    assert all(len(f) == 2 for f in frames)
+    for (a, (x, y)), (b, (u, v)) in zip(frames, frames[1:]):
+        assert abs(u-x) < box['width']*.09 and abs(v-y) < box['width']*.09, (a,b,x,y,u,v)
+    page.locator('.romeo-options').click()
+    page.get_by_role('button', name='Play fetch').click()
+    tick(600)
     ev("select('b')")
     tick(120)
     assert not page.locator('.romeo-ball').is_visible()

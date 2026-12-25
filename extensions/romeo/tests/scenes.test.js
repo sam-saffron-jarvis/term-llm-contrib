@@ -25,7 +25,7 @@ test('throw, bow, chase, lift, turn, bring the ball back, sometimes keep it', ()
       }
       assert.deepEqual(
         [...actions],
-        ['watch', 'bow', 'chase', 'pick', 'carry', ...(roll < 0.2 ? ['keep'] : []), 'drop'],
+        ['watch', 'bow', 'chase', 'pick', 'turn', 'carry', ...(roll < 0.2 ? ['keep'] : []), 'drop'],
       );
       assert.equal(end.x, x);
       assert.equal(scenes.playing, false);
@@ -87,4 +87,26 @@ test('welcome has two round trips, keyboard focus and reduced motion cancel trav
     assert.equal(scenes.sample(300, track, { ...idle, [option]: true }), null);
     assert.equal(scenes.playing, false);
   }
+});
+
+test('the chase overlaps the moving ball, slows to a pickup and comes home at a trot', () => {
+  const scenes = createScenes(() => 0.6);
+  scenes.start('fetch', 0, track, 680);
+  const at = (ms) => scenes.sample(ms, track, awake);
+  const a = at(650),
+    b = at(750);
+  assert.ok(b.ball > a.ball && b.x > a.x);
+  const hz = ((((b.x - a.x) * 120) / track.width) * 10) / b.stride.span;
+  assert.ok(a.stride.gallop && hz > 2.7 && hz < 2.9);
+  let pose, previous;
+  for (let t = 800; t < 5000; t += 16) {
+    pose = at(t);
+    if (pose.act === 'pick' && previous.act === 'chase') {
+      assert.ok(Math.abs(pose.x - previous.x) < 1);
+    }
+    if (pose.act === 'carry') break;
+    previous = pose;
+  }
+  assert.equal(pose.act, 'carry');
+  assert.equal(pose.stride.gallop, false);
 });

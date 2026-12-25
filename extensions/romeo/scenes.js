@@ -1,3 +1,5 @@
+import { stride } from './stride.js';
+
 // Short, interruptible stories. Position is the left of the dog in ledge pixels.
 // Each story samples its randomness once, never on a paint or a scroll event.
 const clamp = (v, max = 1) => Math.min(max, Math.max(0, v));
@@ -14,40 +16,106 @@ function bounce(t) {
   return 0.12 * arc((t - 0.84) / 0.16);
 }
 
+// Accelerate, cover ground at a steady cadence, then brake on the forefeet.
+// Durations grow with distance, not the other way around.
+function travel(ms, duration) {
+  const t = clamp(ms / duration);
+  const up = Math.min(0.34, 165 / duration);
+  const down = Math.min(0.4, 245 / duration);
+  const area = 1 - (up + down) / 2;
+  if (t < up) return (t * t) / (2 * up * area);
+  if (t > 1 - down) return 1 - (1 - t) ** 2 / (2 * down * area);
+  return (t - up / 2) / area;
+}
+
+function dash(from, to, t, width, act, gallop, extra) {
+  const length = (Math.abs(to - from) * 120) / width;
+  return run(lerp(from, to, t), to >= from ? 1 : -1, act, {
+    stride: stride(length * t, length, gallop && length > 70),
+    ...extra,
+  });
+}
+
+function turnAt(x, direction, t, width, withBall = false) {
+  const profile = Math.cos(Math.PI * t);
+  return still('rest', 'turn', {
+    x,
+    direction: t < 0.5 ? direction : -direction,
+    front: 1 - Math.abs(profile),
+    facingCamera: Math.abs(profile) < 0.48,
+    ball: withBall ? x + ((60 + direction * 44 * profile) * width) / 120 : null,
+    lift: 0.54 - 0.05 * Math.sin(Math.PI * t),
+  });
+}
+
 function fetchBall(s, age, width, limit) {
   const { origin, direction, target, reluctant } = s;
-  const mouth = width * (direction > 0 ? 0.87 : 0.13);
-  const ball = target + mouth;
-  const trip = Math.max(520, (Math.abs(target - origin) / width) * 505);
-  const out = age - 620;
-  const back = out - trip - 390;
-  const home = back - trip;
-  if (out < 0)
-    return still('rest', age < 200 ? 'watch' : 'bow', {
+  const scale = width / 120;
+  const distance = Math.abs(target - origin) / scale;
+  const mouth = 60 + direction * 44;
+  const ball = target + mouth * scale;
+  // A 108-unit stride at 302 units/s gives ~2.8 cycles/s. Don't spin the
+  // shorter diagonal gait twice as fast just because the throw was short.
+  const chase = Math.max(410, 205 + distance / (distance > 70 ? 0.302 : 0.164));
+  const returning = Math.max(480, 205 + distance / 0.164);
+  const out = age - 375;
+  const grab = out - chase;
+  const pivot = grab - 440;
+  const back = pivot - 430;
+  const home = back - returning;
+  if (grab < 0) {
+    // Start in front of the muzzle. He springs while it's still bouncing.
+    const flight = clamp(age / (375 + chase * 0.92));
+    const bounceTime = clamp(age / Math.min(1250, 375 + chase * 0.8));
+    const rolling = {
+      ball: lerp(origin + mouth * scale, ball, flight * (1.6 - 0.6 * flight)),
+      // Spin eases out at the pickup instead of continuing through the turn.
+      spin: ((-direction * distance) / 8) * (1 - flight * (1.6 - 0.6 * flight)),
+      lift: bounce(bounceTime) * Math.min(1, 0.46 + distance / 360),
+    };
+    if (out < 0)
+      return still('rest', age < 165 ? 'watch' : 'bow', {
+        direction,
+        bow: ease(clamp((age - 145) / 150)),
+        ...rolling,
+      });
+    return dash(origin, target, travel(out, chase), width, 'chase', true, {
       direction,
-      ball: lerp(origin + width / 2, ball, 1 - (1 - age / 620) ** 2),
-      lift: bounce(age / 620),
+      bow: 1 - ease(clamp(out / 120)),
+      ...rolling,
     });
-  if (out < trip) return run(lerp(origin, target, ease(out / trip)), direction, 'chase', { ball });
-  if (back < 0)
+  }
+  if (pivot < 0) {
+    // Mouth descends to the stationary ball, then both come up together.
+    const caught = grab >= 210;
+    const dip = ease(clamp(caught ? -pivot / 195 : grab / 185));
     return still('rest', 'pick', {
       x: target,
       direction,
-      ball,
-      lift: 0.58 * clamp(1 + back / 190),
+      dip,
+      held: caught,
+      ball: caught ? null : ball,
     });
-  if (home < 0) return run(lerp(target, origin, ease(back / trip)), -direction, 'carry');
-  if (reluctant && home < 2300) return still('rest', 'keep', { x: origin, direction: -direction });
+  }
+  if (back < 0) return turnAt(target, direction, pivot / 430, width, true);
+  if (home < 0)
+    return dash(target, origin, travel(back, returning), width, 'carry', false, {
+      direction: -direction,
+      held: true,
+    });
+  if (reluctant && home < 2300)
+    return still('rest', 'keep', { x: origin, direction: -direction, held: true });
   const drop = home - (reluctant ? 2300 : 0);
   if (drop < 1450)
     return still('rest', 'drop', {
       x: origin,
       direction: -direction,
       ball: clamp(
-        origin + width - mouth - direction * width * 0.32 * clamp(drop / 650),
-        limit + width - 7,
+        origin + (120 - mouth - direction * 34 * clamp(drop / 650)) * scale,
+        limit + width - 8 * scale,
       ),
-      lift: drop < 260 ? 0.58 * (1 - (drop / 260) ** 2) : 0.22 * bounce(clamp((drop - 260) / 540)),
+      spin: ((-direction * 34) / 8) * clamp(drop / 650),
+      lift: drop < 260 ? 0.54 * (1 - (drop / 260) ** 2) : 0.18 * bounce(clamp((drop - 260) / 540)),
     });
   return null;
 }
@@ -87,16 +155,30 @@ function frame(s, age, width, limit) {
       if (age < 4400) return still('sleep', 'dream', { dream: s.dream });
       if (age < 5700) return still('flop', 'peek');
       return null;
+    case 'sprint': {
+      const duration = 205 + (Math.abs(target - origin) * 120) / width / 0.228;
+      return age < duration
+        ? dash(origin, target, travel(age, duration), width, 'sprint', true)
+        : null;
+    }
     case 'welcome': {
       if (age < 730) return still('beg', 'jump');
       const lap = (age - 730) / 840;
       if (lap >= 4) return lap < 4.9 ? still('sit', 'happy', { x: origin }) : null;
       const away = Math.floor(lap) % 2 === 0;
-      const t = ease(lap % 1);
-      return run(lerp(origin, target, away ? t : 1 - t), away ? direction : -direction, 'zoom');
+      const ms = (lap % 1) * 840;
+      if (ms >= 635 && lap < 3)
+        return turnAt(
+          away ? target : origin,
+          away ? direction : -direction,
+          (ms - 635) / 205,
+          width,
+        );
+      const t = travel(ms, lap < 3 ? 635 : 840);
+      return dash(away ? origin : target, away ? target : origin, t, width, 'zoom', true);
     }
     case 'paper':
-      if (age < 1500) return run(lerp(origin, target, ease(age / 1500)), direction, 'paper');
+      if (age < 1500) return dash(origin, target, travel(age, 1500), width, 'paper', false);
       return age < 3500 ? still('rest', 'paper', { x: target, direction }) : null;
     case 'alert':
       return age < 650 ? still('sit', 'alert') : null;
@@ -118,8 +200,9 @@ export function createScenes(random = Math.random) {
   function start(kind, now, { x, limit, width }, aim) {
     let direction = (aim ?? (x < limit / 2 ? limit : 0)) > x ? 1 : -1;
     if (kind === 'paper') direction = x > width * 0.7 ? -1 : 1;
-    const reach = kind === 'paper' ? 1.5 : kind === 'encounter' ? 2.5 : 1.8;
-    const pickup = (aim ?? 0) - width * (direction > 0 ? 0.87 : 0.13);
+    if (kind === 'sprint') direction = aim;
+    const reach = kind === 'paper' ? 1.5 : kind === 'fetch' ? 4 : kind === 'encounter' ? 2.5 : 1.8;
+    const pickup = (aim ?? 0) - (width * (60 + direction * 44)) / 120;
     const target = clamp(
       kind === 'fetch' && aim != null ? pickup : x + direction * width * reach,
       limit,

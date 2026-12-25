@@ -1,3 +1,5 @@
+import { drawRun } from './stride.js';
+
 // Original, lightweight 2D locomotion rig. No dependencies or external assets.
 // Stance feet remain fixed relative to the ledge; swing feet follow a raised arc.
 const TAU = Math.PI * 2;
@@ -27,25 +29,39 @@ export function createLocomotion(pet) {
     return { ...spec, paths: [...node.querySelectorAll('path')], paw: node.querySelector('ellipse'), planted: null, anchor: 0, liftFrom: 0 };
   });
   let travel = 0, phase = 0, gait = 'walk', facing = 1, active = false;
-  let body = 0;
-  function drawLeg(leg, fx, fy) {
+  let body = 0, sprinting = false;
+  const spine = pet.querySelector('.romeo-spine');
+  const contour = spine.getAttribute('d');
+  function drawLeg(leg, fx, fy, x = leg.x, y = leg.y, power = 0, fore = false) {
     // The parent carries body motion; cancel it at the foot, not at the hip.
     const footY = fy - body;
-    const solved = solveLeg(leg.x, leg.y, fx, footY, 13, 12.5, leg.bend);
+    const solved = solveLeg(x, y, fx, footY, 13, 12.5, leg.bend);
     // Soften the exaggerated 2D knee/elbow silhouette without moving either
     // endpoint. Keep slightly more flex in the faster trot than in the walk.
-    const bendWeight = active && leg.mode === 'trot' ? .64 : .44;
+    const bendWeight = sprinting ? .44 + .28 * power : active && leg.mode === 'trot' ? .64 : .44;
     const along = 13 / 25.5;
     const knee = {
-      x: mix(mix(leg.x, fx, along), solved.x, bendWeight),
-      y: mix(mix(leg.y, footY, along), solved.y, bendWeight),
+      x: mix(mix(x, fx, along), solved.x, bendWeight),
+      y: mix(mix(y, footY, along), solved.y, bendWeight),
     };
-    const d = `M${leg.x} ${leg.y} L${knee.x.toFixed(2)} ${knee.y.toFixed(2)} L${fx.toFixed(2)} ${footY.toFixed(2)}`;
+    // Break the lower leg at the wrist/hock rather than folding it like scissors.
+    const fold = power * clamp((79 - fy) / 11, 0, 1);
+    const ankle = mix(knee.x, fx, .64) + (fore ? 4 : -5) * power;
+    const joint = mix(knee.y, footY, .64) - 2 * fold;
+    const d = `M${x} ${y} L${knee.x.toFixed(2)} ${knee.y.toFixed(2)} L${ankle.toFixed(2)} ${joint.toFixed(2)} L${fx.toFixed(2)} ${footY.toFixed(2)}`;
     for (const path of leg.paths) path.setAttribute('d', d);
     leg.paw.setAttribute('cx', (fx + .7).toFixed(2));
     leg.paw.setAttribute('cy', (footY + .5).toFixed(2));
   }
+  function finishRun() {
+    if (!sprinting) return;
+    sprinting = false;
+    spine.setAttribute('d', contour);
+    delete pet.dataset.rig;
+    active = true; // redraw the four legs even if the next pose is stationary
+  }
   function rest() {
+    finishRun();
     if (!active && legs[0].planted !== null) return;
     active = false; travel = phase = body = 0;
     for (const leg of legs) { leg.planted = false; drawLeg(leg, leg.x, 79); }
@@ -56,7 +72,16 @@ export function createLocomotion(pet) {
   rest();
   return {
     rest,
+    run(pose) {
+      if (!sprinting) {
+        rest();
+        pet.dataset.rig = 'run';
+        sprinting = true;
+      }
+      drawRun(pet, spine, legs, pose, drawLeg);
+    },
     update({ delta, dt, velocity, direction }) {
+      if (sprinting) rest();
       // delta and velocity are in SVG units, independent of mobile display size.
       if (!active || direction !== facing) {
         travel = phase = 0; body = 0; gait = 'walk';

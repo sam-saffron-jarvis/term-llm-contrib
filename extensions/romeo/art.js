@@ -40,9 +40,9 @@ export const artwork = `<svg aria-hidden="true" viewBox="0 0 120 85" xmlns="http
           <ellipse rx="3.5" ry="1.7" fill="#c9bca7" stroke="#968875" stroke-width=".6"/>
         </g>
         <path class="romeo-tail" d="M31 49Q22 45 20 33Q19 29 22 29Q25 29 26 35Q29 41 36 44Z" fill="url(#romeo-ivory)"/>
-        <path d="M28 47Q35 41 49 44Q63 47 73 40Q80 36 85 44L86 55Q83 63 73 65Q52 69 36 64Q24 61 28 47Z" fill="url(#romeo-ivory)"/>
-        <path d="M29 47Q35 42 43 44Q46 48 41 53Q36 57 28 54Z" fill="url(#romeo-tan)" stroke="none"/>
-        <path d="M43 62Q56 65 68 62" fill="none" stroke="#c5b69e" stroke-width=".8"/>
+        <path class="romeo-spine" d="M28 47Q35 41 49 44Q63 47 73 40Q80 36 85 44L86 55Q83 63 73 65Q52 69 36 64Q24 61 28 47Z" fill="url(#romeo-ivory)"/>
+        <path class="romeo-patch" d="M29 47Q35 42 43 44Q46 48 41 53Q36 57 28 54Z" fill="url(#romeo-tan)" stroke="none"/>
+        <path class="romeo-line" d="M43 62Q56 65 68 62" fill="none" stroke="#c5b69e" stroke-width=".8"/>
         <g class="romeo-rig-leg" data-rig-leg="near-hind" fill="none" stroke-linejoin="round">
           <path stroke="#a99c87" stroke-width="6.4"/><path stroke="#eee8db" stroke-width="5.2"/>
           <ellipse rx="3.9" ry="1.8" fill="#eee8db" stroke="#a99c87" stroke-width=".6"/>
@@ -51,6 +51,7 @@ export const artwork = `<svg aria-hidden="true" viewBox="0 0 120 85" xmlns="http
           <path stroke="#a99c87" stroke-width="6"/><path stroke="#eee8db" stroke-width="4.8"/>
           <ellipse rx="3.9" ry="1.8" fill="#eee8db" stroke="#a99c87" stroke-width=".6"/>
         </g>
+        <g class="romeo-neck">
         <path d="M74 46Q82 49 90 43L88 38L75 40Z" fill="#258fc7" stroke="#367497"/>
         <g class="romeo-tag">
           <circle cx="85" cy="47" r="2.2" fill="#ebc472" stroke="#ac8544" stroke-width=".7"/>
@@ -60,8 +61,10 @@ export const artwork = `<svg aria-hidden="true" viewBox="0 0 120 85" xmlns="http
         <g class="romeo-head">
           <path d="M73 35Q68 28 73 20Q78 13 88 16Q99 16 101 26L100 31Q109 31 110 36Q111 44 101 47L93 48L89 51L87 48Q75 47 73 35Z" fill="url(#romeo-tan)"/>
           <path d="M87 17Q89 22 87 28L89 31Q100 29 109 35Q114 40 110 45Q108 49 101 50Q96 55 90 52Q82 51 80 45Q77 40 82 35Q85 30 84 26L84 17Z" fill="url(#romeo-muzzle)" stroke="none"/>
+          <g class="romeo-ear">
           <path d="M77 19Q70 16 66 22Q65 25 71 34Q73 37 75 34L81 24Q82 21 77 19Z" fill="#59402c"/>
           <path d="M70 22Q73 21 77 23L73 30" fill="none" stroke="#d79b53" stroke-width="1.2"/>
+          </g>
           <path d="M91 26Q92 22 96 23Q99 22 102 26M93 24L92 27M98 24L100 27" fill="none" stroke="#d2bd99" stroke-width=".8"/>
           <path class="romeo-grumpy-brow" d="M93 25L99 28" fill="none" stroke="#634229" stroke-width="1.8"/>
           <ellipse class="romeo-bark-mouth" cx="102" cy="44" rx="3.8" ry="3.2" fill="#49312d" stroke="#79634d"/>
@@ -87,12 +90,13 @@ export const artwork = `<svg aria-hidden="true" viewBox="0 0 120 85" xmlns="http
             <path d="M0 -5V6" stroke="#c45738" stroke-width="3.5"/>
           </g>
         </g>
+        </g>
         <g class="romeo-soil" fill="#986333" stroke="none">
           <path d="M50 81Q56 74 65 78Q72 71 81 78L88 81Z"/>
           <circle cx="59" cy="77" r="2.3"/><circle cx="65" cy="78" r="1.7"/><circle cx="56" cy="78" r="1.5"/>
           <use href="#romeo-bone" x="90" y="74"/>
         </g>
-        <path d="M43 47Q49 48 51 53M50 47Q57 50 57 55M60 47Q66 48 69 53M47 57Q50 61 49 65M56 58Q61 63 59 66M73 49Q79 51 80 57" fill="none" stroke="#f7f4e9" stroke-width=".65"/>
+        <path class="romeo-line" d="M43 47Q49 48 51 53M50 47Q57 50 57 55M60 47Q66 48 69 53M47 57Q50 61 49 65M56 58Q61 63 59 66M73 49Q79 51 80 57" fill="none" stroke="#f7f4e9" stroke-width=".65"/>
       </g>
       <g class="romeo-asleep">
         <g class="romeo-nap-body">

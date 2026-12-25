@@ -1,8 +1,10 @@
+import { stride, paw } from '../stride.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { solveLeg, createLocomotion } from '../locomotion.js';
 
-const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} != ${expected}`);
+const close = (actual, expected) =>
+  assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} != ${expected}`);
 
 test('two-link IK respects bone lengths for reachable endpoints', () => {
   for (const bend of [-1, 1]) {
@@ -21,7 +23,12 @@ test('elbows and hind-leg joints bend in opposite directions', () => {
 });
 
 test('degenerate and unreachable targets do not produce NaN', () => {
-  for (const [fx, fy] of [[0, 0], [1000, 0], [0, -1000], [.001, .001]]) {
+  for (const [fx, fy] of [
+    [0, 0],
+    [1000, 0],
+    [0, -1000],
+    [0.001, 0.001],
+  ]) {
     const knee = solveLeg(0, 0, fx, fy, 13, 12.5, -1);
     assert.ok(Number.isFinite(knee.x));
     assert.ok(Number.isFinite(knee.y));
@@ -44,7 +51,11 @@ function mockPet() {
   }
   return {
     pet: {
-      querySelector: selector => nodes.get(selector.match(/"([^"]+)"/)[1]),
+      dataset: {},
+      querySelector: (selector) =>
+        selector === '.romeo-spine'
+          ? { ...part(), getAttribute: () => 'M0 0' }
+          : nodes.get(selector.match(/"([^"]+)"/)[1]),
       style: { setProperty: (key, value) => properties.set(key, value) },
     },
     attributes,
@@ -66,4 +77,70 @@ test('rig emits finite paths across walk/trot changes, stops and turns', () => {
   rig.rest();
   assert.equal(fixture.properties.get('--romeo-lift'), '0px');
   assert.equal(fixture.properties.get('--romeo-nod'), '0deg');
+});
+
+test('rotary gallop: staggered forefeet, gathered flight, opposite hind lead, extended flight', () => {
+  const sample = (phase) => {
+    const gait = stride((1.34 + phase) * 108, 500, true);
+    return [
+      paw(gait, true, false),
+      paw(gait, true, true),
+      paw(gait, false, true),
+      paw(gait, false, false),
+    ];
+  };
+  const contacts = (t) =>
+    sample(t)
+      .map((f) => Number(f.planted))
+      .join('');
+  assert.deepEqual([0.04, 0.16, 0.27, 0.4, 0.51, 0.62, 0.74, 0.91].map(contacts), [
+    '1000',
+    '1100',
+    '0100',
+    '0000',
+    '0010',
+    '0011',
+    '0001',
+    '0000',
+  ]);
+  const width = (t) => {
+    const [fore, , , hind] = sample(t);
+    return 77 + fore.x - 39 - hind.x;
+  };
+  assert.ok(width(0.91) > 78 && width(0.4) < 10);
+});
+
+test('stance paws stay on the same world point through the cruise phase, independent of frame rate', () => {
+  for (const gallop of [true, false]) {
+    for (const hz of [24, 30, 60, 120]) {
+      const step = (gallop ? 302 : 164) / hz;
+      let previous;
+      for (let d = 30; d < 550; d += step) {
+        const g = stride(d, 600, gallop);
+        const feet = [
+          paw(g, true, false),
+          paw(g, true, true),
+          paw(g, false, true),
+          paw(g, false, false),
+        ];
+        feet.forEach((foot, i) => {
+          assert.ok(foot.y <= 0 && Number.isFinite(foot.x));
+          if (foot.planted && previous?.[i].planted) {
+            close(foot.x + step, previous[i].x);
+            close(foot.y, 0);
+          }
+        });
+        previous = feet;
+      }
+    }
+  }
+});
+
+test('an interrupted sprint restores the normal walking rig', () => {
+  const { pet } = mockPet();
+  const rig = createLocomotion(pet);
+  rig.run({ stride: stride(86, 300, true) });
+  assert.equal(pet.dataset.rig, 'run');
+  rig.update({ delta: 1, dt: 1 / 30, velocity: 30, direction: -1 });
+  assert.equal(pet.dataset.rig, undefined);
 });

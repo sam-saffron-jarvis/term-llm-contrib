@@ -148,7 +148,7 @@
 .romeo-butterfly { animation: romeo-flutter .19s infinite alternate ease-in-out; }
 @keyframes romeo-flutter { to { transform: scaleX(.36); } }
 .romeo-held, .romeo-paper, .romeo-soil, .romeo-soil use, .romeo-cloud, .romeo-cloud use, .romeo-cloud g { display: none; }
-.romeo-pet:is([data-act="carry"], [data-act="keep"]) .romeo-held,
+.romeo-pet[data-held="true"] .romeo-held,
 .romeo-pet[data-act="paper"] .romeo-paper,
 .romeo-pet:is([data-act="dig"], [data-act="bury"]) .romeo-soil,
 .romeo-pet[data-act="bury"] .romeo-soil use,
@@ -167,9 +167,9 @@
 .romeo-pet[data-act="jump"] .romeo-upright { animation: romeo-hop .36s 2; }
 .romeo-pet[data-act="leap"] .romeo-awake { animation: romeo-hop .57s; }
 @keyframes romeo-hop { 45% { transform: translateY(-11px) rotate(-3deg); } 90% { transform: translateY(1px); } }
-.romeo-pet:is([data-act="bow"], [data-act="pick"], [data-act="miss"], [data-act="dig"], [data-act="bury"]) .romeo-awake { transform-origin: 31px 80px; transform: rotate(13deg); }
-.romeo-pet:is([data-act="bow"], [data-act="pick"], [data-act="miss"], [data-act="dig"], [data-act="bury"]) [data-rig-leg$="front"] { transform-origin: 74px 57px; transform: rotate(-51deg) scaleY(.7); }
-.romeo-pet:is([data-act="bow"], [data-act="pick"], [data-act="miss"]) .romeo-head { transform: rotate(18deg) translateY(5px); }
+.romeo-pet:is([data-act="miss"], [data-act="dig"], [data-act="bury"]) .romeo-awake { transform-origin: 31px 80px; transform: rotate(13deg); }
+.romeo-pet:is([data-act="miss"], [data-act="dig"], [data-act="bury"]) [data-rig-leg$="front"] { transform-origin: 74px 57px; transform: rotate(-51deg) scaleY(.7); }
+.romeo-pet[data-act="miss"] .romeo-head { transform: rotate(18deg) translateY(5px); }
 .romeo-pet[data-act="watch"] .romeo-head { transform: rotate(-12deg); }
 .romeo-pet[data-act="stalk"] .romeo-head { transform: rotate(11deg); }
 .romeo-pet[data-act="stalk"] .romeo-tail { animation: none; transform: rotate(-26deg); }
@@ -195,6 +195,20 @@
 @keyframes romeo-nuzzle { from { transform: rotate(7deg); } to { transform: rotate(21deg) translateY(4px); } }
 @keyframes romeo-scrape { 50% { transform: rotate(4deg) scaleY(.56); } }
 @keyframes romeo-bury { 60% { transform: translateY(2px); opacity: 1; } to { transform: translateY(7px); opacity: 0; } }
+/* The fast rig owns contact timing, the spinal arch and secondary motion. */
+.romeo-pet[data-rig] .romeo-patch { transform: var(--rump); }
+.romeo-pet[data-rig] .romeo-line { opacity: 0; }
+.romeo-pet[data-rig] .romeo-tail { animation: none; transform: var(--rump) rotate(var(--tail)); }
+.romeo-pet[data-rig] .romeo-neck { transform: var(--chest); }
+.romeo-pet[data-rig] .romeo-head { transition: none; transform: var(--head); }
+.romeo-pet[data-rig] .romeo-ear { transform-origin: 77px 21px; transform: rotate(var(--ear)); }
+.romeo-pet[data-act="turn"] .romeo-awake { transform-origin: 60px 80px; transform: scaleX(var(--side)); transition: none; }
+.romeo-pet[data-act="turn"] .romeo-neck { transform-origin: 104px 47px; transform: scaleX(var(--cheek)); }
+.romeo-pet[data-act="turn"] .romeo-upright { transform-origin: 60px 80px; transform: scaleY(.9); transition: none; }
+.romeo-pet[data-pivot="true"] .romeo-awake { opacity: 0; }
+.romeo-pet[data-pivot="true"] .romeo-upright { opacity: 1; }
+.romeo-pet[data-pivot="true"] .romeo-front-head { transition: none; transform: translateX(var(--look)) rotate(var(--tilt)); }
+.romeo-pet[data-pivot="true"] .romeo-upright-chest { transition: none; transform: translateX(calc(var(--look) * .38)); }
 @media (prefers-reduced-motion: reduce) {
   .romeo-layer * { animation: none !important; transition: none !important; }
   .romeo-pet[data-state="walk"] :is(.romeo-awake, .romeo-head, .romeo-tag) { transform: none; }

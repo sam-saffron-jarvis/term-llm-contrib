@@ -20,6 +20,8 @@ const descriptions = {
   bow: 'ready to fetch',
   chase: 'chasing the ball',
   pick: 'picking up the ball',
+  turn: 'turning around',
+  sprint: 'sprinting',
   carry: 'bringing the ball back',
   keep: 'keeping the ball',
   drop: 'dropping the ball',
@@ -161,7 +163,9 @@ export function activate(ui) {
     visitor.toggleAttribute('hidden', !showVisitor);
     if (showBall) {
       const left = Math.max(width / 15, pose.ball);
-      ball.style.transform = `translate(${left}px, ${-(pose.lift || 0) * width * 0.48}px) rotate(${left * 5}deg)`;
+      // The rail origin is 6px in; dog baseline is 81 on the 85-unit canvas.
+      const bottom = (3 * width) / 120 - 2;
+      ball.style.transform = `translate(${left}px, ${-bottom - (pose.lift || 0) * width * 0.4}px) rotate(${pose.spin || 0}rad)`;
     }
     if (showVisitor) {
       set(visitor, 'kind', pose.visitor);
@@ -169,14 +173,15 @@ export function activate(ui) {
       visitor.style.opacity = pose.opacity;
     }
   }
-  function nextBout() {
+  function nextBout(now) {
     // Choose a whole little action, never a new random speed on every frame.
-    if (bout === 'run' || bout === 'sniff') {
+    const room = direction > 0 ? limit - x : x;
+    if (bout === 'sniff') {
       bout = 'amble';
       boutLeft = 2.2 + Math.random() * 2.6;
-    } else if (Math.random() < 0.72) {
-      bout = 'run';
-      boutLeft = 0.9 + Math.random() * 0.9;
+    } else if (room >= width && Math.random() < 0.72) {
+      scenes.start('sprint', now, track(), direction);
+      boutLeft = 2.2 + Math.random() * 2.6;
     } else {
       bout = 'sniff';
       boutLeft = 1.6;
@@ -258,8 +263,8 @@ export function activate(ui) {
     frame = 0;
     if (disposed || document.hidden || width < 44 || !ui.mount.isConnected) return;
     // A tiny companion does not need a full-rate game renderer. One scheduled
-    // frame maximum, capped at ~30 paints/sec while moving; no paints scheduled during sleep.
-    if (now - lastPaint < 32) {
+    // frame maximum. Brief scenes use display timing; patrols cap at ~30 Hz.
+    if (now - lastPaint < (scenes.playing ? 15 : 32)) {
       frame = requestAnimationFrame(draw);
       return;
     }
@@ -309,9 +314,9 @@ export function activate(ui) {
       bout = 'amble';
       boutLeft = 2.4;
     }
-    if (wantsMotion && !typingOnly && !held && !reduced.matches) {
+    if (wantsMotion && !typingOnly && !held && !scenes.playing && !reduced.matches) {
       boutLeft -= elapsed;
-      if (boutLeft <= 0) nextBout();
+      if (boutLeft <= 0) nextBout(now);
     }
     let state;
     if (mood === 'annoyed' || mood === 'bark' || mood === 'nose') state = nosePose;
@@ -343,6 +348,8 @@ export function activate(ui) {
     awake = state !== 'sleep' || scenes.playing;
     showProps(pose);
     set(pet, 'act', pose?.act || '');
+    set(pet, 'held', String(!!pose?.held));
+    set(pet, 'pivot', String(!!pose?.facingCamera));
     set(pet, 'dream', pose?.dream || '');
     set(pet, 'state', state);
     const hat =
@@ -363,7 +370,7 @@ export function activate(ui) {
       const scale = width / 96;
       const distance = Math.max(0, direction > 0 ? limit - x : x);
       // Ease both pace changes and approaches to the ledge. Runs stay short.
-      const cruising = (bout === 'run' ? 53 : strolling || typingOnly ? 14 : 19) * scale;
+      const cruising = (strolling || typingOnly ? 14 : 19) * scale;
       const targetSpeed = Math.min(cruising, Math.sqrt(2 * 65 * scale * distance));
       const acceleration = (targetSpeed > speed ? 58 : 85) * scale;
       speed += Math.max(-acceleration * dt, Math.min(acceleration * dt, targetSpeed - speed));
@@ -377,7 +384,10 @@ export function activate(ui) {
         boutLeft = 1.5 + Math.random() * 2;
       }
     }
-    if (state === 'walk' && !reduced.matches) {
+    if (pose?.stride || pose?.bow != null || pose?.dip != null || pose?.front != null) {
+      speed = Math.abs(x - oldX) / Math.max(dt, 0.001);
+      locomotion.run(pose);
+    } else if (state === 'walk' && !reduced.matches) {
       if (pose) speed = Math.abs(x - oldX) / Math.max(dt, 0.001);
       locomotion.update({
         delta: Math.abs(x - oldX) / (width / 120),
