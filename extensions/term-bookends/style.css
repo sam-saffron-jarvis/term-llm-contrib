@@ -37,6 +37,37 @@
   bottom: 0;
   background: linear-gradient(to top, var(--bg) 0 80%, transparent 100%);
   padding-top: 12px;
+  min-height: 46px;
+  box-sizing: content-box;
+}
+.tb-lower[inert] {
+  opacity: 0;
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tb-upper {
+    transition: opacity 150ms ease-out;
+  }
+  .tb-lower {
+    transition: opacity 150ms ease-out, transform 170ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .tb-lower[inert] {
+    transform: translateY(6px);
+    transition: opacity 110ms ease-in, transform 110ms ease-in, visibility 0s 110ms;
+  }
+}
+/* Fade the overlays, not the transcript. Keep keyboard access to the buttons. */
+@media (width <= 767px) {
+  .tb-nav.tb-reading:not(:has(:focus-visible, :active)) .tb-edge:not([inert]) {
+    opacity: 0;
+    @media (prefers-reduced-motion: no-preference) {
+      transition-duration: 220ms;
+    }
+    pointer-events: none;
+  }
+  .tb-nav.tb-reading:not(:has(:focus-visible, :active)) .tb-edge * {
+    pointer-events: none;
+  }
 }
 .tb-pair {
   pointer-events: auto;
@@ -110,8 +141,13 @@
   height: 1rem;
 }
 .tb-nav .tb-end {
-  height: 46px;
-  padding: 0 0.8rem;
+  position: relative;
+}
+/* Keep a 44px tap target around the desktop-sized arrow. */
+.tb-end::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
 }
 /* Leave the normal message column alone if its existing margin fits the rail. */
 @media (width >= 768px) {
@@ -202,6 +238,9 @@
   position: absolute;
   right: 4px;
   bottom: 8px;
+}
+.tb-nav .tb-end,
+.tb-nav .tb-tail {
   width: 36px;
   height: 36px;
   padding: 0;
@@ -373,14 +412,9 @@ dialog.tb-dialog {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-soft);
 }
-@media (width <= 767px) {
-  #appMain:has(.tb-upper:not([hidden])) .transcript-jump-banner {
-    top: 56px;
-    margin-top: 56px;
-  }
-  #appMain:has(.tb-nav) #messages:has(.transcript-jump-banner) {
-    padding-bottom: 64px;
-  }
+/* Bookends already provides a way to reach the latest reply. */
+#appMain:has(> .tb-nav) #messages > .transcript-jump-banner {
+  display: none;
 }
 .tb-wide .tb-number {
   font-size: 0.69rem;

@@ -84,6 +84,7 @@ export function activate(ui) {
 function attach(ui, messages) {
   const sc = messages.parentElement,
     main = sc.parentElement;
+  const phoneOffset = 64; // Clear the 63px floating prompt bar.
   const mobile = matchMedia('(max-width: 767px)');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const controller = new AbortController(),
@@ -109,7 +110,8 @@ function attach(ui, messages) {
     bottomPair = el('div', 'tb-pair');
   topPair.append(up, el('i', ''), count);
   bottomPair.append(down);
-  const end = button('btn primary tb-end', 'Go to end', goEnd, icon('arrow-down'), 'End');
+  const end = button('btn primary tb-end', 'Go to end', goEnd, icon('arrow-down'));
+  lower.inert = true;
   upper.append(topPair);
   lower.append(bottomPair, end);
   const rail = el('div', 'tb-rail'),
@@ -279,6 +281,7 @@ function attach(ui, messages) {
   }
   dialog.addEventListener('close', restoreList, opts);
   function goEnd() {
+    read?.abort();
     navigation?.abort();
     navigation = null;
     cancel();
@@ -331,11 +334,17 @@ function attach(ui, messages) {
       if (page !== source) install(source, params);
       dirty = true;
       schedule();
-      requestAnimationFrame(() => {
-        if (req.signal.aborted || session !== source.sessionId) return;
-        if (result.mode === 'window') sc.scrollTop = 0;
-        else if (mobile.matches) sc.scrollTop = Math.max(0, sc.scrollTop - 45);
-      });
+      // Core positions the selected row, not the start of the fetched page.
+      // Only clear the floating phone controls if they overlap that row.
+      if (mobile.matches && entry.ordinal !== 1) {
+        requestAnimationFrame(() => {
+          if (req.signal.aborted || session !== source.sessionId || navigation) return;
+          const row = messages.querySelector(`article.message.user[data-durable-id="${entry.id}"]`);
+          if (!row) return;
+          const top = row.getBoundingClientRect().top - sc.getBoundingClientRect().top;
+          if (top >= 0 && top < phoneOffset) sc.scrollTop += top - phoneOffset;
+        });
+      }
     } catch (e) {
       if (!req.signal.aborted && e.name !== 'AbortError') feedback('Could not open prompt');
     } finally {
@@ -349,11 +358,7 @@ function attach(ui, messages) {
     const row = entry.row,
       start = sc.scrollTop,
       began = performance.now();
-    if (jumped) {
-      sc.scrollTop = 0;
-      return;
-    }
-    const offset = mobile.matches ? 61 : 16;
+    const offset = mobile.matches ? phoneOffset : 16;
     const delta = () => row.getBoundingClientRect().top - sc.getBoundingClientRect().top - offset;
     const duration = reduced.matches ? 0 : Math.min(300, 110 + Math.abs(delta()) * 0.12);
     target = entry;
@@ -503,7 +508,7 @@ function attach(ui, messages) {
       signature = '';
     }
     const phone = mobile.matches;
-    const offset = phone ? 61 : 16;
+    const offset = phone ? phoneOffset : 16;
     const threshold = box.top + offset + 4;
     let lo = 0,
       hi = mounted.length;
@@ -517,15 +522,20 @@ function attach(ui, messages) {
     active = atEnd && !page.nextAfter ? entries.length - 1 : (current?.index ?? -1);
     const here = entries[active];
     const top = here?.row?.getBoundingClientRect().top - box.top;
-    previous = top < (here?.ordinal === 1 || jumped ? 0 : offset - 8) ? active : active - 1;
+    previous = top < (here?.ordinal === 1 ? 0 : offset - 8) ? active : active - 1;
     const atTop = y <= 1 && !page.nextBefore && active <= 0 && entries.length > 0;
-    const key = [revision, phone, active, previous, atTop, atEnd, jumped, !!browse].join('/');
+    // The loaded rows may end well before the latest reply.
+    // Separate reveal and dismiss distances keep small reversals from flickering.
+    const showLower = phone && (jumped || (lower.inert ? remaining >= 400 : remaining > 200));
+    const key = [revision, phone, active, previous, atTop, atEnd, showLower, jumped, !!browse].join('/');
     if (signature === key) return;
+    if (phone && (layer.hidden || !rail.hidden)) wakePhone();
     if (!phone && (layer.hidden || rail.hidden || !signature)) wakeRail();
     signature = key;
     layer.hidden = false;
     upper.hidden = !phone || atTop || (previous < 0 && !page.nextBefore && active >= 0);
-    lower.hidden = !phone || atEnd;
+    lower.hidden = !phone;
+    lower.inert = !showLower;
     rail.hidden = phone;
     tail.hidden = atEnd;
     if (phone) hide();
@@ -586,6 +596,19 @@ function attach(ui, messages) {
     attributeFilter: ['data-session-id', 'aria-busy', 'data-durable-id'],
     subtree: true,
   });
+  // Let a tap reach the text underneath before bringing the controls back.
+  let phoneTimer;
+  function wakePhone() {
+    if (!mobile.matches) return;
+    clearTimeout(phoneTimer);
+    layer.classList.remove('tb-reading');
+    phoneTimer = setTimeout(() => layer.classList.add('tb-reading'), 3000);
+  }
+  sc.addEventListener('click', wakePhone, opts);
+  layer.addEventListener('pointerdown', wakePhone, opts);
+  layer.addEventListener('focusin', wakePhone, opts);
+  dialog.addEventListener('close', wakePhone, opts);
+
   // Only reading gestures should wake the index, not a stream pinned to the tail.
   let idleTimer;
   function wakeRail() {
@@ -599,8 +622,10 @@ function attach(ui, messages) {
   sc.addEventListener(
     'scroll',
     () => {
-      if (!mobile.matches && (!atEnd || sc.scrollHeight - sc.clientHeight - sc.scrollTop > 1))
-        wakeRail();
+      if (!atEnd || sc.scrollHeight - sc.clientHeight - sc.scrollTop > 1) {
+        if (mobile.matches) wakePhone();
+        else wakeRail();
+      }
       schedule();
     },
     { ...opts, passive: true },
@@ -668,6 +693,7 @@ function attach(ui, messages) {
   const off = api.onChanged((event) => {
     const switched = session !== event.sessionId;
     const returned = jumped && !event.jumped;
+    if (returned && !navigation) read?.abort();
     if (switched) {
       read?.abort();
       navigation?.abort();
@@ -682,6 +708,7 @@ function attach(ui, messages) {
       mounted = [];
       signature = '';
       available = false;
+      lower.inert = true;
       layer.hidden = notice.hidden = true;
       renderList();
     }
@@ -704,6 +731,7 @@ function attach(ui, messages) {
 
     controller.abort();
     clearTimeout(idleTimer);
+    clearTimeout(phoneTimer);
     hide();
     cancel();
     cancelAnimationFrame(frame);

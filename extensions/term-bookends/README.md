@@ -1,29 +1,33 @@
-# Bookends for term-llm
+# Bookends for term-llm Web
 
-Jump between your prompts in a long [term-llm](https://github.com/term-llm/term-llm) Web conversation without loading every reply in between.
-
-- **Phone:** tap the quote above to return to the current prompt or move back one. The lower quote goes forward. Tap the count to choose a prompt, or **End** to return to the latest reply.
-- **Desktop:** hover over the right-hand index for snippets. Click a mark to jump or the count to open the list. The marks shrink to dots when idle; the count stays visible.
-- **Keyboard:** outside text fields, use **Alt+K** to go back, **Alt+J** to go forward and **Alt+P** for the list.
+Use your prompts as a table of contents. Select a question to jump to it, then scroll normally in either direction. `12/182` means prompt 12 of 182, not message 12.
 
 ## Install
 
-Requires a Web build with [`ui.transcript` (#1540)](https://github.com/term-llm/term-llm/pull/1540). In **Settings → Extensions → Install from GitHub**, enter `sam-saffron-jarvis/term-bookends`. Or run as the Web server user:
+Requires [term-llm v0.9.156](https://github.com/term-llm/term-llm/releases/tag/v0.9.156) or later for continuous transcript scrolling. No build step.
+
+In **Settings → Extensions → Install from GitHub**, enter `term-llm/term-llm-contrib/extensions/term-bookends`. Alternatively, run as the Web server user:
 
 ```sh
-term-llm extensions install sam-saffron-jarvis/term-bookends
+term-llm extensions install term-llm/term-llm-contrib/extensions/term-bookends
 ```
 
-Enable **Bookends** in **Settings → Extensions**, then save and reload. For a manual install, copy `extension.yaml`, `main.js` and `style.css` into an extension directory named `term-bookends` and rescan. No build step.
+Review the code and scan results. After CLI installation, rescan files. Enable **Bookends**, save and reload. Update with `term-llm extensions update term-bookends` and reload.
 
-## Long conversations
+**Switching from [standalone Bookends](https://github.com/sam-saffron-jarvis/term-bookends)?** This directory is the new home. Both use the `term-bookends` ID. Remove the old copy before installing from here.
 
-`12/182` means you're at prompt 12 of 182, not message 12. Selecting a prompt outside the rendered transcript opens that turn in a read-only view. **Back to latest** restores the live conversation.
+## Try it
 
-Bookends requests up to 250 snippets at a time. When tool messages fill a scan before the host can count prompts, Bookends can make two additional reads to fill the initial list. It won't keep fetching the entire conversation. Use **Earlier prompts** and **Later prompts** to browse beyond that list.
+- **Desktop:** hover over the right-hand index to preview prompts. Click a mark to jump or the count to open the list. Idle marks shrink to dots; the count stays visible.
+- **Phone:** tap the upper snippet to go back, the lower one to advance, or the count for the list. Tap **↓** for the latest reply. Controls fade after three seconds. Tap or scroll to bring them back.
+- **Keyboard:** outside text fields, **Alt+K** goes back, **Alt+J** goes forward and **Alt+P** opens the list.
 
-If the host can't confirm a total, `250+` means at least 250 prompts, and `?` means none could be counted in the scanned range. Oversized prompts may be omitted. Bookends uses the host's transcript API and doesn't store your prompts or send them to an external service.
+## Data and removal
 
-## Test
+Bookends reads up to 250 snippets per page through `ui.transcript`. Use **Earlier prompts** and **Later prompts** for longer conversations. `250+` indicates a lower bound; `?` means the count is unknown. Bookends neither saves prompts nor sends them elsewhere.
 
-Run `node --test test/count.mjs` with Node.js 24 or later. The tests use synthetic prompt pages and require no server.
+Run `term-llm extensions remove term-bookends`, rescan and reload. For manual installs, disable Bookends and remove its directory (normally `~/.config/term-llm/extensions/term-bookends/`). Chats remain intact.
+
+## Tests
+
+Run `node --test test/count.mjs` here with Node.js 24+. Tested navigation and draft preservation in Chromium with term-llm v0.9.167 and synthetic chats of up to 2,049 prompts on desktop and emulated phones.
