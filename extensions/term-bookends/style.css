@@ -1,0 +1,391 @@
+/* The Web app supplies the theme, .btn, .header-action and .chip-popover-item. */
+.tb-nav {
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+  z-index: var(--z-local-control);
+  letter-spacing: normal;
+  overflow: hidden;
+}
+.tb-nav[hidden],
+.tb-nav [hidden],
+.tb-dialog [hidden] {
+  display: none !important;
+}
+.tb-nav svg,
+.tb-dialog svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+}
+.tb-edge {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  padding-inline: calc(0.6rem + var(--safe-left)) calc(0.6rem + var(--safe-right));
+  padding-block: 5px;
+}
+.tb-upper {
+  top: 0;
+  background: linear-gradient(to bottom, var(--bg) 0 80%, transparent 100%);
+  padding-bottom: 12px;
+}
+.tb-lower {
+  bottom: 0;
+  background: linear-gradient(to top, var(--bg) 0 80%, transparent 100%);
+  padding-top: 12px;
+}
+.tb-pair {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-composer);
+}
+.tb-edge .header-action {
+  min-height: 44px;
+  border-radius: 0;
+  gap: 0.48rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+  touch-action: manipulation;
+}
+.tb-edge .header-action:active {
+  background: var(--surface-3);
+}
+.tb-edge .header-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.tb-edge .tb-quote {
+  justify-content: flex-start;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.tb-quote span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.tb-quote svg {
+  color: var(--text-muted);
+}
+.tb-edge .tb-count {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  padding-inline: 0.55rem;
+}
+.tb-pair i {
+  height: 1.05rem;
+  width: 1px;
+  flex: none;
+  background: var(--border-strong);
+}
+.tb-nav .btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.33rem;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+  font-family: inherit;
+  font-size: 0.8rem;
+  flex: none;
+  touch-action: manipulation;
+}
+.tb-nav .btn svg {
+  width: 1rem;
+  height: 1rem;
+}
+.tb-nav .tb-end {
+  height: 46px;
+  padding: 0 0.8rem;
+}
+/* Leave the normal message column alone if its existing margin fits the rail. */
+@media (width >= 768px) {
+  #appMain:has(> .tb-nav) > #chatScroll {
+    padding-inline: max(3.35rem, calc(1.1rem + var(--safe-left)))
+      max(3.35rem, calc(1.1rem + var(--safe-right)));
+  }
+}
+.tb-rail {
+  position: absolute;
+  inset-block: 0;
+  right: calc(8px + var(--safe-right));
+  width: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Only the strokes contract. Keep the count, End and hit areas unchanged. */
+@media (width >= 768px) and (prefers-contrast: no-preference) and (forced-colors: none) {
+  .tb-rail.tb-idle:not(:hover):not(:has(:focus-visible, .tb-preview:not([hidden])))
+    .tb-tick::before {
+    width: 3px;
+    --tb-shrink-time: 240ms;
+  }
+  .tb-rail.tb-idle:not(:hover):not(:has(:focus-visible, .tb-preview:not([hidden])))
+    .tb-tick[aria-current='true']::before {
+    width: 8px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .tb-tick::before {
+      transition: width var(--tb-shrink-time, 100ms) ease-out;
+    }
+  }
+}
+.tb-strip {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: calc(100% - 62px);
+  margin-bottom: 32px;
+}
+.tb-ticks {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.tb-strip button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+  border: none;
+  background: transparent;
+  height: 32px;
+  min-height: 0;
+  color: var(--text-muted);
+  border-radius: var(--radius-md);
+}
+.tb-strip .tb-number {
+  flex: none;
+  font-size: 0.74rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tb-number:hover {
+  color: var(--text);
+}
+.tb-tick::before {
+  content: '';
+  background: var(--border-strong);
+  width: 14px;
+  height: 3px;
+  border-radius: var(--radius-full);
+}
+.tb-tick:hover::before {
+  width: 20px;
+  background: var(--text-muted);
+}
+.tb-tick[aria-current='true']::before {
+  width: 24px;
+  background: var(--text);
+}
+.tb-nav .tb-tail {
+  position: absolute;
+  right: 4px;
+  bottom: 8px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+.tb-preview {
+  position: absolute;
+  right: 38px;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  padding-right: 5px;
+}
+.tb-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 100%;
+  background: var(--surface);
+  color: var(--text);
+  padding: 0.32rem;
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  letter-spacing: normal;
+}
+.tb-preview .tb-card {
+  pointer-events: auto;
+  max-height: calc(100% - 12px);
+  width: var(--tb-width, 325px);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-strong);
+  overflow: hidden;
+}
+.tb-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+  padding: 0.55rem 0.6rem;
+  flex: none;
+}
+.tb-rows {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.tb-card .chip-popover-item {
+  gap: 0.65rem;
+  padding: 0.62rem;
+  white-space: normal;
+  line-height: 1.35;
+  justify-content: flex-start;
+  min-height: 38px;
+}
+.tb-card .tb-earlier {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+.tb-rows small {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.77rem;
+  color: var(--text-muted);
+  flex: none;
+  min-width: 1.1rem;
+}
+.tb-rows span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tb-rows [aria-current='true'],
+.tb-rows .tb-hover {
+  background: var(--surface-2);
+}
+.tb-rows [aria-current='true'] {
+  font-weight: 600;
+}
+.tb-rows [aria-current='true'] small {
+  color: var(--text);
+}
+.tb-rows [aria-current='true']:hover {
+  background: var(--surface-3);
+}
+.tb-rows .chip-popover-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.tb-foot {
+  border-top: 1px solid var(--border);
+  display: flex;
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+}
+.tb-foot button {
+  flex: auto;
+  gap: 0.45rem;
+}
+dialog.tb-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  width: min(440px, 96%);
+  max-width: 100%;
+  max-height: min(90dvh, var(--app-height));
+  box-shadow: var(--shadow-strong);
+  overflow: hidden;
+}
+.tb-dialog::backdrop {
+  background: var(--backdrop);
+}
+.tb-dialog .tb-card {
+  max-height: min(calc(90dvh - 2px), calc(var(--app-height) - 2px));
+}
+.tb-dialog .tb-heading {
+  font-size: 1rem;
+  padding: 0.15rem 0.2rem 0.25rem 0.7rem;
+}
+.tb-dialog .tb-rows button {
+  min-height: 46px;
+}
+.tb-dialog .header-action {
+  min-width: 44px;
+  min-height: 44px;
+}
+@media (width <= 767px) {
+  dialog.tb-dialog {
+    width: 100%;
+    margin: auto 0 0;
+    border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
+  }
+  .tb-dialog .tb-card {
+    padding: 0.48rem 0.52rem max(0.5rem, var(--safe-bottom));
+  }
+  .tb-dialog .tb-rows .chip-popover-item {
+    padding: 0.8rem 0.65rem;
+  }
+}
+
+.tb-lower:has(.tb-pair[hidden]) {
+  background: none;
+}
+.tb-card .tb-earlier {
+  flex: none;
+  justify-content: center;
+}
+.tb-empty,
+.tb-notice {
+  padding: 0.75rem;
+  text-align: center;
+  font-size: 0.85rem;
+}
+.tb-notice {
+  position: absolute;
+  inset-inline: 12%;
+  bottom: 72px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+}
+@media (width <= 767px) {
+  #appMain:has(.tb-upper:not([hidden])) .transcript-jump-banner {
+    top: 56px;
+    margin-top: 56px;
+  }
+  #appMain:has(.tb-nav) #messages:has(.transcript-jump-banner) {
+    padding-bottom: 64px;
+  }
+}
+.tb-wide .tb-number {
+  font-size: 0.69rem;
+  font-variant-numeric: tabular-nums;
+  align-self: flex-end;
+  padding-inline: 0.15rem;
+  background: var(--bg);
+}
