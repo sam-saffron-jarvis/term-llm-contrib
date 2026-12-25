@@ -1,0 +1,5 @@
+title: Bookends
+description: Jump between your prompts. Floating bookends on phones, a side index on desktop. Alt+K back, Alt+J next, Alt+P prompts outside text fields.
+format_version: 1
+css: style.css
+js: main.js
