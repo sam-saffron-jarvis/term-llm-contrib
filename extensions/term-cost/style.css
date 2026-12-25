@@ -1,0 +1,178 @@
+/* Preserve the native header's size, even when there is nothing to show. */
+.header-extensions:has(> .term-cost:only-child[hidden]) { display: none; }
+.term-cost .tc-trigger,
+.tc-panel button {
+  appearance: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.term-cost .tc-trigger {
+  position: relative;
+  min-width: 44px;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  text-align: end;
+  white-space: nowrap;
+}
+.tc-trigger::before {
+  content: '';
+  position: absolute;
+  inset: 50% -3px auto;
+  height: 44px;
+  transform: translateY(-50%);
+}
+.term-cost .tc-trigger:is(:hover, [aria-expanded='true']) { color: var(--text); }
+.tc-panel button:focus-visible, .term-cost .tc-trigger:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: -1px;
+}
+
+dialog.tc-panel {
+  position: fixed;
+  inset: var(--tc-top) var(--tc-right) auto auto;
+  margin: 0;
+  padding: 0;
+  width: min(400px, 100vw - 22px);
+  max-width: 100vw;
+  max-height: none;
+  overflow: hidden;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-strong), 0 12px 36px rgb(0 0 0 / 10%);
+  font: inherit;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.tc-panel::backdrop { background: transparent; }
+.tc-content {
+  display: flex;
+  flex-direction: column;
+  max-height: min(72dvh, 100dvh - var(--tc-top) - 14px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.tc-panel svg { width: 16px; height: 16px; flex: none; }
+.tc-head, .tc-line { display: flex; align-items: center; }
+.tc-head {
+  flex: none;
+  padding: 5px 2px 5px 18px;
+  border-bottom: 1px solid var(--border);
+  gap: 2px;
+  font-size: 0.95rem;
+  touch-action: none;
+}
+.tc-head strong { font-weight: 620; }
+.tc-total { margin-inline-start: auto; }
+.tc-panel .tc-toggle, .tc-panel .tc-close {
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  min-height: 36px;
+}
+.tc-panel .tc-close svg { width: 18px; height: 18px; }
+.tc-rows {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px 8px;
+  min-height: 54px;
+  scrollbar-width: thin;
+}
+.tc-line {
+  position: relative;
+  --indent: calc(min(1, var(--depth)) * 30px + max(0, var(--depth) - 1) * 16px);
+}
+.tc-panel .tc-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(22px, 1fr) minmax(4.1rem, auto) 14px;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+  min-height: 46px;
+  padding: 6px 8px 6px 10px;
+  text-align: start;
+}
+.tc-line .tc-item svg { width: 14px; height: 14px; color: var(--text-muted); }
+.tc-label { min-width: 0; padding-inline-start: var(--indent); }
+.tc-label > * { display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.tc-label > span { font-weight: 530; }
+.tc-label small { color: var(--text-muted); font-size: 0.75rem; margin-top: 1px; }
+.tc-leaf::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--indent) - 12px);
+  top: calc(50% - 11px);
+  width: 8px;
+  height: 10px;
+  border: solid var(--border-strong);
+  border-width: 0 0 1.5px 1.5px;
+  border-bottom-left-radius: var(--radius-sm);
+  pointer-events: none;
+}
+.tc-panel .tc-toggle {
+  position: absolute;
+  inset-inline-start: calc(var(--indent) - 30px);
+  width: 36px;
+  z-index: 1;
+}
+.tc-track, .tc-fill { display: block; height: 6px; border-radius: var(--radius-full); }
+.tc-track { background: var(--border); }
+.tc-fill { background: var(--accent-blue); }
+.tc-price { text-align: end; white-space: nowrap; font-weight: 500; }
+.tc-foot {
+  flex: none;
+  padding: 12px 40px 14px 18px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.83rem;
+}
+.tc-foot span:nth-child(even) { color: var(--text); text-align: end; }
+.tc-note:not(:empty), .tc-loading { padding: 10px 18px; color: var(--text-muted); font-size: 0.82rem; }
+@media (hover: hover) {
+  .tc-panel button:hover { background: var(--surface-2); color: var(--text); }
+  .tc-panel button:hover svg { color: var(--accent-blue); }
+}
+@media (max-width: 767px) {
+  dialog.tc-panel {
+    inset: auto 0 0;
+    width: 100%;
+    border: none;
+    border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
+  }
+  .tc-panel::backdrop { background: var(--backdrop); }
+  .tc-content { max-height: min(84dvh, var(--app-height)); padding-bottom: var(--safe-bottom); }
+  .tc-head { padding: 8px 0 3px 18px; position: relative; }
+  .tc-head::before {
+    content: ''; position: absolute; top: 6px; left: calc(50% - 17px);
+    width: 34px; height: 4px; border-radius: var(--radius-full); background: var(--border-strong);
+  }
+  .tc-panel .tc-close, .tc-panel .tc-toggle { min-width: 44px; min-height: 44px; }
+  .tc-panel .tc-toggle { inset-inline-start: calc(var(--indent) - 38px); }
+  .tc-panel .tc-item {
+    grid-template-columns: minmax(0, 1.4fr) minmax(20px, 1fr) minmax(3.8rem, auto) 14px;
+    gap: 6px;
+    min-height: 50px;
+    padding-right: 18px;
+  }
+  .tc-foot { padding-inline-end: 46px; }
+  .tc-leaf::before { left: calc(var(--indent) - 16px); }
+  .tc-line {
+    --indent: calc(min(1, var(--depth)) * 32px + clamp(0, var(--depth) - 1, 1) * 14px);
+  }
+}
