@@ -37,7 +37,7 @@ test('degenerate and unreachable targets do not produce NaN', () => {
 
 function mockPet() {
   const attributes = [];
-  const properties = new Map();
+  const styles = new Map();
   const part = () => {
     const values = new Map();
     attributes.push(values);
@@ -52,14 +52,20 @@ function mockPet() {
   return {
     pet: {
       dataset: {},
-      querySelector: (selector) =>
-        selector === '.romeo-spine'
-          ? { ...part(), getAttribute: () => 'M0 0' }
-          : nodes.get(selector.match(/"([^"]+)"/)[1]),
-      style: { setProperty: (key, value) => properties.set(key, value) },
+      querySelector(selector) {
+        if (selector === '.romeo-spine') return { ...part(), getAttribute: () => 'M0 0' };
+        if (selector.startsWith('[')) return nodes.get(selector.match(/"([^"]+)"/)[1]);
+        const style = {
+          setProperty(key, value) {
+            this[key] = value;
+          },
+        };
+        styles.set(selector, style);
+        return { style };
+      },
     },
     attributes,
-    properties,
+    styles,
   };
 }
 
@@ -75,8 +81,8 @@ test('rig emits finite paths across walking speed changes, stops and turns', () 
     if (i % 200 === 0) rig.rest();
   }
   rig.rest();
-  assert.equal(fixture.properties.get('--romeo-lift'), '0px');
-  assert.equal(fixture.properties.get('--romeo-nod'), '0deg');
+  for (const name of ['awake', 'head', 'tag'])
+    assert.equal(fixture.styles.get(`.romeo-${name}`).transform, '');
 });
 
 test('rotary gallop: staggered forefeet, gathered flight, opposite hind lead, extended flight', () => {

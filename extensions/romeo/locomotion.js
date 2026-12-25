@@ -32,6 +32,11 @@ export function createLocomotion(pet) {
   let body = 0, sprinting = false;
   const spine = pet.querySelector('.romeo-spine');
   const contour = spine.getAttribute('d');
+  // Keep per-frame changes on the parts that move, not the entire pet tree.
+  const parts = {};
+  for (const name of ['awake', 'head', 'tag', 'tail', 'patch', 'ear', 'neck', 'front-head', 'upright-chest']) {
+    parts[name] = pet.querySelector(`.romeo-${name}`).style;
+  }
   function drawLeg(leg, fx, fy, x = leg.x, y = leg.y, power = 0, fore = false) {
     // The parent carries body motion; cancel it at the foot, not at the hip.
     const footY = fy - body;
@@ -65,9 +70,7 @@ export function createLocomotion(pet) {
     if (!active && legs[0].planted !== null) return;
     active = false; travel = phase = body = 0;
     for (const leg of legs) { leg.planted = false; drawLeg(leg, leg.x, 79); }
-    pet.style.setProperty('--romeo-lift', '0px');
-    pet.style.setProperty('--romeo-nod', '0deg');
-    pet.style.setProperty('--romeo-tag', '0deg');
+    parts.awake.transform = parts.head.transform = parts.tag.transform = '';
   }
   rest();
   return {
@@ -78,7 +81,7 @@ export function createLocomotion(pet) {
         pet.dataset.rig = 'run';
         sprinting = true;
       }
-      drawRun(pet, spine, legs, pose, drawLeg);
+      drawRun(parts, spine, legs, pose, drawLeg);
     },
     update({ delta, dt, velocity, direction }) {
       if (sprinting) rest();
@@ -120,9 +123,10 @@ export function createLocomotion(pet) {
         footX = clamp(footX, leg.x - 10.5, leg.x + 10.5);
         drawLeg(leg, footX, footY);
       }
-      pet.style.setProperty('--romeo-lift', `${body.toFixed(2)}px`);
-      pet.style.setProperty('--romeo-nod', `${(Math.sin(phase * TAU - .4) * (.6 + energy * .6)).toFixed(2)}deg`);
-      pet.style.setProperty('--romeo-tag', `${(Math.sin(phase * TAU - .8) * (4 + energy * 4)).toFixed(2)}deg`);
+      parts.awake.transform = `translateY(${body.toFixed(2)}px)`;
+      // Stalking has its own lowered head pose in the stylesheet.
+      parts.head.transform = pet.dataset.act === 'stalk' ? '' : `rotate(${(Math.sin(phase * TAU - .4) * (.6 + energy * .6)).toFixed(2)}deg)`;
+      parts.tag.transform = `rotate(${(Math.sin(phase * TAU - .8) * (4 + energy * 4)).toFixed(2)}deg)`;
     },
   };
 }

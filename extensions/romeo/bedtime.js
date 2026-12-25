@@ -12,6 +12,7 @@ export function createBedtimeRoutine({ random = Math.random, ritualOdds = BEDTIM
   if (!Number.isInteger(ritualOdds) || ritualOdds < 0) {
     throw new RangeError('ritualOdds must be a nonnegative integer (0 disables the Easter egg)');
   }
+  let nextChange = Infinity;
   let rolledFor = null;
   let chosenDuration = 0;
 
@@ -21,19 +22,23 @@ export function createBedtimeRoutine({ random = Math.random, ritualOdds = BEDTIM
       chosenDuration = !reducedMotion && ritualOdds > 0 && Math.floor(random() * ritualOdds) === 0
         ? BEDTIME.ritualMs : 0;
     }
-    const age = now - settlingAt;
-    const ritual = reducedMotion ? 0 : chosenDuration;
-    if (age < BEDTIME.yawnMs) return 'yawn';
-    if (age < BEDTIME.yawnMs + ritual) return 'bedtime';
-    if (age < BEDTIME.yawnMs + ritual + BEDTIME.flopMs) return 'flop';
-    if (age < BEDTIME.yawnMs + ritual + BEDTIME.flopMs + BEDTIME.bellyMs) return 'belly';
+    nextChange = settlingAt + BEDTIME.yawnMs;
+    if (now < nextChange) return 'yawn';
+    if (!reducedMotion) nextChange += chosenDuration;
+    if (now < nextChange) return 'bedtime';
+    nextChange += BEDTIME.flopMs;
+    if (now < nextChange) return 'flop';
+    nextChange += BEDTIME.bellyMs;
+    if (now < nextChange) return 'belly';
+    nextChange = Infinity;
     return 'sleep';
   }
 
   function reset() {
+    nextChange = Infinity;
     rolledFor = null;
     chosenDuration = 0;
   }
 
-  return { poseAt, reset };
+  return { poseAt, reset, get nextChange() { return nextChange; } };
 }

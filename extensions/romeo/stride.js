@@ -59,7 +59,7 @@ export function paw(gait, fore, near) {
 
 // The chest and croup are the anchors for everything except the feet. Build
 // the contour between them so the spine can arch without stretching the face.
-export function drawRun(pet, spineNode, legs, pose, drawLeg) {
+export function drawRun(parts, spineNode, legs, pose, drawLeg) {
   const { dip = 0, bow = 0, front = 0 } = pose;
   const gait = pose.stride || stride(0, 0, false);
   const { hipX: hx, chestX: cx, arch, power } = gait;
@@ -75,27 +75,33 @@ export function drawRun(pet, spineNode, legs, pose, drawLeg) {
     L${c + 11} ${55 + cy} Q${c + 8} ${63 + cy} ${c - 2} ${65 + cy}
     Q55 ${69 + mid - arch} ${h} ${64 + hy} Q${h - 12} ${61 + hy} ${h - 8} ${47 + hy}Z`;
   spineNode.setAttribute('d', spine);
-  const style = pet.style;
-  style.setProperty('--rump', `translate(${hx}px,${hy}px)`);
-  style.setProperty('--tail', `${gait.tail + 20 * bow}deg`);
-  style.setProperty('--chest', `translate(${cx}px,${cy}px)`);
+  const rump = `translate(${hx}px,${hy}px)`;
+  parts.patch.setProperty('--rump', rump);
+  parts.tail.setProperty('--rump', rump);
+  parts.tail.setProperty('--tail', `${gait.tail + 20 * bow}deg`);
+  parts.neck.setProperty('--chest', `translate(${cx}px,${cy}px)`);
   // A lowered jaw pivots forward of the shoulder. Cancel its horizontal arc
   // at full extension so the catch point stays at (104, 73) in local space.
   const angle = gait.nod + 28 * dip - 4 * bow;
   const rad = (angle * Math.PI) / 180;
   const dx = gait.reach + dip * (24 - 24 * Math.cos(rad) + 4 * Math.sin(rad));
   const dy = -gait.chest * 0.45 + 3.2 * dip + 2 * bow + 2 * power;
-  style.setProperty('--head', `translate(${dx}px,${dy}px) rotate(${angle}deg)`);
-  style.setProperty('--ear', `${gait.ear}deg`);
+  parts.head.setProperty('--head', `translate(${dx}px,${dy}px) rotate(${angle}deg)`);
+  parts.ear.setProperty('--ear', `${gait.ear}deg`);
   if (pose.front != null) {
     // One readable outline throughout the turn; do not dissolve between dogs.
     const side = Math.max(0.48, 1 - front);
-    style.setProperty('--side', side);
-    style.setProperty('--cheek', 0.6 + 0.4 / side);
-    style.setProperty('--look', `${(pose.direction * (1 - front) * 44).toFixed(2)}px`);
-    style.setProperty('--tilt', `${(pose.direction * (1 - front) * -18).toFixed(2)}deg`);
+    parts.awake.setProperty('--side', side);
+    parts.neck.setProperty('--cheek', 0.6 + 0.4 / side);
+    const look = `${(pose.direction * (1 - front) * 44).toFixed(2)}px`;
+    parts['front-head'].setProperty('--look', look);
+    parts['upright-chest'].setProperty('--look', look);
+    parts['front-head'].setProperty(
+      '--tilt',
+      `${(pose.direction * (1 - front) * -18).toFixed(2)}deg`,
+    );
   }
-  style.setProperty('--romeo-tag', `${13 * Math.sin(tau * gait.phase) * power}deg`);
+  parts.tag.setProperty('--romeo-tag', `${13 * Math.sin(tau * gait.phase) * power}deg`);
   for (const leg of legs) {
     const fore = leg.id.endsWith('front');
     const foot = paw(gait, fore, leg.id.startsWith('near'));
