@@ -1,0 +1,20 @@
+{
+  "name": "term-llm-romeo",
+  "version": "0.2.0",
+  "description": "A small, expressive Jack Russell companion for the term-llm web composer",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check": "node --check art.js && node --check controls.js && node --check host.js && node --check scenes.js && node --check stride.js && node --check main.js && node --check audio.js && node --check bedtime.js && node --check locomotion.js && node --check touch-zones.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/term-llm/term-llm-contrib.git",
+    "directory": "extensions/romeo"
+  }
+}
