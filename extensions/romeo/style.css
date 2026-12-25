@@ -4,11 +4,10 @@
 .romeo-layer { position: absolute; inset: auto 0 100%; height: 0; pointer-events: none; z-index: var(--z-local-control, 2); }
 .romeo-layer .romeo-pet { pointer-events: auto; }
 .composer-box:has(> .romeo-layer:not([data-small="true"])) { margin-top: 60px; }
-.composer-box:has(> .romeo-layer[data-compact="true"]:not([data-small="true"])) { margin-top: 34px; }
 .romeo-layer[data-small="true"] > *, .romeo-layer [hidden] { display: none; }
 .romeo-pet { position: absolute; top: auto; bottom: -2px; width: var(--romeo-size); height: calc(var(--romeo-size) * 85 / 120); padding: 0; margin: 0; border: 0; border-radius: 10px; background: transparent; box-shadow: none; color: inherit; appearance: none; cursor: pointer; touch-action: manipulation; user-select: none; z-index: var(--z-local-control, 2); }
 .romeo-pet:hover, .romeo-pet:active { background: transparent; box-shadow: none; }
-.romeo-pet:focus-visible { outline: 2px solid var(--link, #60a5fa); outline-offset: 3px; }
+.romeo-pet:focus-visible, .romeo-rail:focus-visible { outline: 2px solid var(--link, #60a5fa); outline-offset: 3px; }
 .romeo-pet svg { pointer-events: none; }
 /* Only the visible pose exposes its native SVG hit areas. Hidden poses cannot
    intercept taps. No coordinate conversion, pointer capture or move tracking. */
@@ -132,26 +131,15 @@
   .composer-box:has(> .romeo-layer:not([data-small="true"])) { margin-top: 46px; }
 }
 /* The empty part of the ledge handles fetch, never the transcript or editor. */
-.romeo-rail { position: absolute; inset: auto 42px 0 6px; height: calc(var(--romeo-size) * .54); pointer-events: auto; touch-action: manipulation; user-select: none; }
-.romeo-options, .romeo-panel { position: absolute; pointer-events: auto; right: 0; color: var(--text, inherit); }
-.romeo-options { bottom: 0; width: 40px; height: 34px; display: grid; place-items: center; padding: 0; background: none; border: 0; opacity: .48; cursor: pointer; border-radius: 12px; }
-.romeo-options:is(:hover, :focus-visible, [aria-expanded="true"]) { opacity: 1; background: var(--surface, #8882); }
-.romeo-options svg { width: 16px; height: 16px; }
-.romeo-panel { bottom: 38px; z-index: 4; display: grid; gap: 3px; width: min(250px, 100%); box-sizing: border-box; max-height: min(280px, 48dvh); overflow: auto; background: var(--surface, Canvas); border: 1px solid var(--border, #8886); border-radius: 15px; box-shadow: 0 8px 25px #0002; padding: 10px; font: 13px/1.3 system-ui, sans-serif; }
-.romeo-panel label { display: flex; align-items: center; gap: 8px; min-height: 35px; cursor: pointer; }
-.romeo-panel input { accent-color: var(--link, #258fc7); }
-.romeo-panel button { border: 0; background: #8299b226; border-radius: 8px; color: inherit; font: inherit; font-weight: 600; min-height: 36px; cursor: pointer; }
-.romeo-panel button:disabled { opacity: .6; cursor: default; }
+.romeo-rail { position: absolute; inset: auto 6px 0; width: calc(100% - 12px); margin: 0; padding: 0; background: transparent; border: 0; appearance: none; height: calc(var(--romeo-size) * .54); pointer-events: auto; touch-action: manipulation; user-select: none; }
 .romeo-ball, .romeo-visitor { position: absolute; bottom: 0; left: 6px; width: calc(var(--romeo-size) * .15); margin-left: calc(var(--romeo-size) * -.075); height: auto; overflow: visible; pointer-events: none; z-index: 3; }
 .romeo-visitor { width: calc(var(--romeo-size) * .23); margin-left: calc(var(--romeo-size) * -.115); }
 .romeo-visitor[data-kind="butterfly"] .romeo-ladybird, .romeo-visitor[data-kind="ladybird"] .romeo-butterfly { display: none; }
 .romeo-butterfly { animation: romeo-flutter .19s infinite alternate ease-in-out; }
 @keyframes romeo-flutter { to { transform: scaleX(.36); } }
-.romeo-held, .romeo-paper, .romeo-soil, .romeo-soil use, .romeo-cloud, .romeo-cloud use, .romeo-cloud g { display: none; }
+.romeo-held, .romeo-paper, .romeo-cloud, .romeo-cloud use, .romeo-cloud g { display: none; }
 .romeo-pet[data-held="true"] .romeo-held,
 .romeo-pet[data-act="paper"] .romeo-paper,
-.romeo-pet:is([data-act="dig"], [data-act="bury"]) .romeo-soil,
-.romeo-pet[data-act="bury"] .romeo-soil use,
 .romeo-pet[data-dream="ball"] .romeo-cloud use[href="#romeo-ball"],
 .romeo-pet[data-dream="bone"] .romeo-cloud use[href="#romeo-bone"],
 .romeo-pet[data-dream="squirrel"] .romeo-cloud g { display: inline; }
@@ -167,8 +155,8 @@
 .romeo-pet[data-act="jump"] .romeo-upright { animation: romeo-hop .36s 2; }
 .romeo-pet[data-act="leap"] .romeo-awake { animation: romeo-hop .57s; }
 @keyframes romeo-hop { 45% { transform: translateY(-11px) rotate(-3deg); } 90% { transform: translateY(1px); } }
-.romeo-pet:is([data-act="miss"], [data-act="dig"], [data-act="bury"]) .romeo-awake { transform-origin: 31px 80px; transform: rotate(13deg); }
-.romeo-pet:is([data-act="miss"], [data-act="dig"], [data-act="bury"]) [data-rig-leg$="front"] { transform-origin: 74px 57px; transform: rotate(-51deg) scaleY(.7); }
+.romeo-pet[data-act="miss"] .romeo-awake { transform-origin: 31px 80px; transform: rotate(13deg); }
+.romeo-pet[data-act="miss"] [data-rig-leg$="front"] { transform-origin: 74px 57px; transform: rotate(-51deg) scaleY(.7); }
 .romeo-pet[data-act="miss"] .romeo-head { transform: rotate(18deg) translateY(5px); }
 .romeo-pet[data-act="watch"] .romeo-head { transform: rotate(-12deg); }
 .romeo-pet[data-act="stalk"] .romeo-head { transform: rotate(11deg); }
@@ -183,18 +171,6 @@
 .romeo-pet[data-act="sad"] .romeo-front-head { transform: translateY(6px) rotate(-8deg); }
 .romeo-pet[data-act="sad"] .romeo-ear-l { transform-origin: 47px 17px; transform: rotate(21deg) scaleY(1.38); }
 .romeo-pet[data-act="sad"] .romeo-ear-r { transform-origin: 74px 17px; transform: rotate(-21deg) scaleY(1.38); }
-.romeo-pet:is([data-act="dig"], [data-act="bury"]) .romeo-head { animation: romeo-nuzzle .4s infinite alternate; }
-.romeo-pet:is([data-act="dig"], [data-act="bury"]) [data-rig-leg$="front"] { animation: romeo-scrape .38s infinite; }
-.romeo-pet:is([data-act="dig"], [data-act="bury"]) [data-rig-leg="far-front"] { animation-delay: -.19s; }
-.romeo-soil { transform: rotate(-13deg); transform-origin: 31px 80px; }
-.romeo-soil circle { animation: romeo-earth .52s infinite; }
-.romeo-soil circle:nth-of-type(2) { animation-delay: -.17s; }
-.romeo-soil circle:nth-of-type(3) { animation-delay: -.36s; }
-.romeo-soil use { animation: romeo-bury 2s ease-in both; }
-@keyframes romeo-earth { 50% { transform: translate(-19px, -14px); } to { transform: translate(-36px, 1px); opacity: 0; } }
-@keyframes romeo-nuzzle { from { transform: rotate(7deg); } to { transform: rotate(21deg) translateY(4px); } }
-@keyframes romeo-scrape { 50% { transform: rotate(4deg) scaleY(.56); } }
-@keyframes romeo-bury { 60% { transform: translateY(2px); opacity: 1; } to { transform: translateY(7px); opacity: 0; } }
 /* The fast rig owns contact timing, the spinal arch and secondary motion. */
 .romeo-pet[data-rig] .romeo-patch { transform: var(--rump); }
 .romeo-pet[data-rig] .romeo-line { opacity: 0; }

@@ -52,8 +52,8 @@ An early review prompt:
 ## 4. Reserve a small home for the pet
 
 The pet needs room above the input, not on top of the text or send button.
-Use a pointer-transparent layer; only deliberate targets like the dog, fetch
-ledge and settings button should take clicks. Keep visible keyboard focus and an accessible name. Make sure sidebars,
+Use a pointer-transparent layer; only deliberate targets like the dog and fetch
+ledge should take clicks. Keep visible keyboard focus and an accessible name. Make sure sidebars,
 composer menus, dialogs and recovery UI cover it appropriately.
 
 Romeo uses a dedicated extension-owned mount attached to the composer box, with

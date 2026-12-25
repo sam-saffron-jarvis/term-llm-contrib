@@ -4,7 +4,7 @@ import { createBarkPlayer } from './audio.js';
 import { createBedtimeRoutine } from './bedtime.js';
 import { artwork, props } from './art.js';
 import { watchHost } from './host.js';
-import { installControls } from './controls.js';
+import { installFetch } from './controls.js';
 import { createScenes } from './scenes.js';
 
 const reactions = { bark: 'Woof!', annoyed: 'Hey…', nose: '!', delighted: '♥' };
@@ -26,8 +26,6 @@ const descriptions = {
   keep: 'keeping the ball',
   drop: 'dropping the ball',
   paw: 'waiting for you',
-  bury: 'burying a bone',
-  dig: 'digging',
   sad: 'looking sorry',
   paper: 'delivering the paper',
   lost: 'sniffing for a connection',
@@ -112,31 +110,17 @@ export function activate(ui) {
     hiddenAt = document.hidden ? Date.now() : null,
     awake = true;
   const scenes = createScenes();
-  const controls = installControls(
-    ui.mount,
-    reduced,
-    play,
-    (name) => {
-      if (name === 'ritual') bedtime = routine();
-      if (name === 'surprises') resetScenes();
-      resize();
-    },
-    signal,
-  );
-  const { prefs } = controls;
-  function routine() {
-    return createBedtimeRoutine(prefs.ritual ? {} : { ritualOdds: 0 });
-  }
-  let bedtime = routine();
+  const fetchRail = installFetch(ui.mount, reduced, play, signal);
+  const bedtime = createBedtimeRoutine();
   const barkPlayer = createBarkPlayer(
-    () => prefs.sound && !disposed && !document.hidden && performance.now() <= barkUntil,
+    () => !disposed && !document.hidden && performance.now() <= barkUntil,
   );
   const track = () => ({ x, width, limit });
-  const playBlocked = () => ['waiting', 'compacting', 'offline'].includes(phase);
+  const playBlocked = () => ['waiting', 'offline'].includes(phase);
   function resize() {
     const available = ui.mount.clientWidth;
-    const size = Math.min(prefs.compact ? 60 : smallScreen.matches ? 84 : 108, available - 52);
-    const range = Math.max(0, available - size - 52);
+    const size = Math.min(smallScreen.matches ? 84 : 108, available - 12);
+    const range = Math.max(0, available - size - 12);
     if (size !== width || range !== limit) {
       if (width) scenes.cancel();
       width = size;
@@ -145,7 +129,6 @@ export function activate(ui) {
       locomotion.rest();
       ui.mount.style.setProperty('--romeo-size', `${Math.max(0, width)}px`);
     }
-    set(ui.mount, 'compact', String(prefs.compact));
     set(ui.mount, 'small', String(width < 44));
     sync();
   }
@@ -289,7 +272,7 @@ export function activate(ui) {
     const dt = Math.min(elapsed, 0.08);
     previous = now;
     if (pet.hidden) pet.hidden = false;
-    const busy = phase === 'working';
+    const busy = phase === 'working' || phase === 'compacting';
     if (busy) lastBusy = now;
     const interacting = now < wakeUntil;
     const typing = now < typingUntil;
@@ -336,7 +319,6 @@ export function activate(ui) {
       asleep: state === 'sleep' && !busy,
       reduced: reduced.matches,
       paused: focused || mood !== 'calm',
-      surprises: prefs.surprises,
     });
     const oldX = x;
     if (pose) {
@@ -417,7 +399,7 @@ export function activate(ui) {
   function changePhase(next) {
     if (next === phase) return;
     phase = next;
-    controls.setBusy(playBlocked());
+    fetchRail.setBusy(playBlocked());
     const now = performance.now();
     scenes.activity(next, now, track());
     if (document.hidden) scenes.cancel();
@@ -426,9 +408,9 @@ export function activate(ui) {
   }
   function changeSession() {
     scenes.reset();
-    controls.reset();
+    fetchRail.reset();
     phase = 'idle';
-    controls.setBusy(false);
+    fetchRail.setBusy(false);
     x = 18;
     direction = 1;
     lastBusy = performance.now();
@@ -479,16 +461,11 @@ export function activate(ui) {
         cancelAnimationFrame(frame);
         frame = 0;
         scenes.cancel();
-        controls.reset();
+        fetchRail.reset();
         return;
       }
       host.attach();
-      if (
-        hiddenAt !== null &&
-        Date.now() - hiddenAt >= 3600000 &&
-        prefs.surprises &&
-        !reduced.matches
-      ) {
+      if (hiddenAt !== null && Date.now() - hiddenAt >= 3600000 && !reduced.matches) {
         scenes.start('welcome', performance.now(), track());
       }
       hiddenAt = null;
@@ -506,7 +483,6 @@ export function activate(ui) {
     ui.mount.replaceChildren();
     ui.mount.classList.remove('romeo-layer');
     ui.mount.style.removeProperty('--romeo-size');
-    delete ui.mount.dataset.compact;
     delete ui.mount.dataset.small;
     if (mountParent?.isConnected) {
       mountParent.insertBefore(ui.mount, mountNext?.parentNode === mountParent ? mountNext : null);

@@ -91,11 +91,6 @@ export const artwork = `<svg aria-hidden="true" viewBox="0 0 120 85" xmlns="http
           </g>
         </g>
         </g>
-        <g class="romeo-soil" fill="#986333" stroke="none">
-          <path d="M50 81Q56 74 65 78Q72 71 81 78L88 81Z"/>
-          <circle cx="59" cy="77" r="2.3"/><circle cx="65" cy="78" r="1.7"/><circle cx="56" cy="78" r="1.5"/>
-          <use href="#romeo-bone" x="90" y="74"/>
-        </g>
         <path class="romeo-line" d="M43 47Q49 48 51 53M50 47Q57 50 57 55M60 47Q66 48 69 53M47 57Q50 61 49 65M56 58Q61 63 59 66M73 49Q79 51 80 57" fill="none" stroke="#f7f4e9" stroke-width=".65"/>
       </g>
       <g class="romeo-asleep">

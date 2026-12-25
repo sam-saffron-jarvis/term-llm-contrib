@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { createScenes } from '../scenes.js';
 
 const track = { width: 100, limit: 600, x: 20 };
-const idle = { asleep: true, surprises: true };
-const awake = { ...idle, asleep: false };
+const idle = { asleep: true };
+const awake = { asleep: false };
 
 test('throw, bow, chase, lift, turn, bring the ball back, sometimes keep it', () => {
   for (const x of [10, 585]) {
@@ -59,9 +59,9 @@ test('working bouts and their outcomes never replay on a new chat, idle stop or 
   assert.equal(phase('completed', 0), undefined);
   assert.equal(phase('working', 1), 'alert');
   assert.equal(phase('working', 900), undefined);
-  assert.equal(phase('working', 22001), 'dig');
+  assert.equal(phase('working', 22001), undefined);
   assert.equal(phase('waiting', 22002), 'paw');
-  assert.equal(phase('compacting', 22003), 'bury');
+  assert.equal(phase('compacting', 22003), undefined);
   assert.equal(phase('completed', 22004), 'paper');
   assert.equal(phase('idle', 22005), 'paper');
   assert.equal(phase('idle', 26000), undefined);

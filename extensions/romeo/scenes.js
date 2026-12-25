@@ -184,17 +184,15 @@ function frame(s, age, width, limit) {
       return age < 650 ? still('sit', 'alert') : null;
     case 'sad':
       return age < 3600 ? still('sit', 'sad') : null;
-    case 'dig':
-      return age < 2400 ? still('rest', 'dig') : null;
   }
 }
 
 export function createScenes(random = Math.random) {
-  let scene, nextDream, nextVisitor, nextDig, phase;
+  let scene, nextDream, nextVisitor, phase;
   function reset() {
     scene = null;
     phase = null;
-    nextDream = nextVisitor = nextDig = Infinity;
+    nextDream = nextVisitor = Infinity;
   }
   reset();
   function start(kind, now, { x, limit, width }, aim) {
@@ -223,26 +221,20 @@ export function createScenes(random = Math.random) {
     phase = next;
     scene = null;
     nextDream = nextVisitor = Infinity;
-    nextDig = now + 22000;
     if (!wasWorking && next === 'working') start('alert', now, track);
     if (wasWorking && next === 'completed') start('paper', now, track);
     if (wasWorking && next === 'failed') start('sad', now, track);
   }
-  function sample(now, track, { asleep, reduced, paused, surprises }) {
+  function sample(now, track, { asleep, reduced, paused }) {
     if (paused || reduced || !asleep) {
       nextDream = nextVisitor = Infinity;
     }
-    if (paused || reduced || ['waiting', 'compacting', 'offline'].includes(phase)) scene = null;
+    if (paused || reduced || ['waiting', 'offline'].includes(phase)) scene = null;
     if (paused) return null;
     if (phase === 'waiting') return still('sit', 'paw');
-    if (phase === 'compacting') return still('rest', 'bury');
     if (phase === 'offline') return still('sniff', 'lost');
     if (reduced) return null;
-    if (phase === 'working' && !scene && now >= nextDig) {
-      start('dig', now, track);
-      nextDig = now + 36000 + random() * 24000;
-    }
-    if (asleep && surprises && !scene) {
+    if (asleep && !scene) {
       if (nextDream === Infinity) {
         nextDream = now + 90000 + random() * 180000;
         nextVisitor = now + 210000 + random() * 330000;

@@ -47,7 +47,9 @@ def exercise(browser, mobile):
     page.route('**/*', fixture)
     page.clock.install(time='2026-01-01T12:00:00Z')
     page.clock.pause_at('2026-01-01T12:00:02Z')
-    page.add_init_script('Math.random = () => 0.01')
+    # Old switches must not shrink Romeo or suppress any behaviour.
+    page.add_init_script("""Math.random = () => 0.01;
+        localStorage.setItem('term-llm.romeo.v1', JSON.stringify({compact:true, sound:false, ritual:false, surprises:false}));""")
     page.goto('http://fixture.test/')
     tick = page.clock.run_for
     ev = page.evaluate
@@ -55,7 +57,12 @@ def exercise(browser, mobile):
     assert not errors, errors
     pet = page.locator('.romeo-pet')
     assert pet.is_visible()
-    page.clock.fast_forward(18000)
+    assert page.locator('.romeo-options, .romeo-panel, .romeo-layer input').count() == 0
+    assert pet.bounding_box()['width'] == (84 if mobile else 108)
+    page.clock.fast_forward(5100)
+    tick(250)
+    assert ev('dog.dataset.state') == 'bedtime'
+    page.clock.fast_forward(12650)
     tick(400)
     assert ev('dog.dataset.state') == 'sleep'
     ev('writes = 0')
@@ -121,17 +128,22 @@ def exercise(browser, mobile):
     assert all(len(f) == 2 for f in frames)
     for (a, (x, y)), (b, (u, v)) in zip(frames, frames[1:]):
         assert abs(u-x) < box['width']*.09 and abs(v-y) < box['width']*.09, (a,b,x,y,u,v)
-    page.locator('.romeo-options').click()
-    page.get_by_role('button', name='Play fetch').click()
+    fetch = page.get_by_role('button', name='Play fetch with Romeo')
+    fetch.press('Enter')
     tick(600)
+    assert page.locator('.romeo-ball').is_visible()
+    assert ev('document.activeElement.className') == 'romeo-rail'
+    field.focus()
     ev("select('b')")
     tick(120)
     assert not page.locator('.romeo-ball').is_visible()
-    for phase, act in [('working', 'alert'), ('waiting', 'paw'), ('compacting', 'bury'),
+    for phase, act in [('working', 'alert'), ('waiting', 'paw'), ('compacting', ''),
                        ('completed', 'paper'), ('working', 'alert'), ('failed', 'sad'), ('offline', 'lost')]:
         ev(f"select('b', '{phase}')")
         tick(120)
         assert ev('dog.dataset.act') == act, (act, ev('dog.dataset.act'))
+        if phase == 'compacting':
+            assert ev('dog.dataset.state') == 'walk'
     ev("select('b'); hide(true)")
     page.clock.fast_forward(30000)
     ev('hide(false)')
@@ -144,23 +156,11 @@ def exercise(browser, mobile):
     assert ev('dog.dataset.act') == 'jump'
     tick(900)
     assert ev('dog.dataset.act') == 'zoom'
-    page.locator('.romeo-options').click()
-    page.get_by_label('Compact size').check()
-    page.get_by_label('Bark on nose pokes').uncheck()
-    page.get_by_label('Bedtime mischief').check()
-    tick(150)
-    assert ev('getComputedStyle(mount.parentElement).marginTop') == '34px'
-    page.keyboard.press('Escape')
-    assert not page.locator('.romeo-panel').is_visible()
     assert field.input_value() == 'unchanged draft'
     page.reload()
     tick(200)
-    page.locator('.romeo-options').click()
-    assert page.get_by_label('Compact size').is_checked()
-    assert not page.get_by_label('Bark on nose pokes').is_checked()
-    assert page.get_by_label('Bedtime mischief').is_checked()
     page.emulate_media(reduced_motion='reduce')
-    page.wait_for_function("document.querySelector('.romeo-panel button').disabled", polling=50, timeout=2000)
+    page.locator('.romeo-rail').wait_for(state='hidden', timeout=2000)
     ev("select('a', 'working')")
     tick(1500)
     assert ev('dog.style.left') == '24px'
