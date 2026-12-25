@@ -63,7 +63,7 @@ function mockPet() {
   };
 }
 
-test('rig emits finite paths across walk/trot changes, stops and turns', () => {
+test('rig emits finite paths across walking speed changes, stops and turns', () => {
   const fixture = mockPet();
   const rig = createLocomotion(fixture.pet);
   for (let i = 0; i < 1200; i++) {
@@ -136,7 +136,7 @@ test('stance paws stay on the same world point through the cruise phase, indepen
   }
 });
 
-test('an interrupted sprint restores the normal walking rig', () => {
+test('an interrupted fetch restores the normal walking rig', () => {
   const { pet } = mockPet();
   const rig = createLocomotion(pet);
   rig.run({ stride: stride(86, 300, true) });

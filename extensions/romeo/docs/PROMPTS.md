@@ -34,7 +34,7 @@ render or replace testing.
 
 > Review the existing gait. Use stance and swing phases, planted foot contacts,
 > separately timed limbs and a small two-link rig. Match the cadence to actual
-> travel speed. Add occasional short trots with smooth starts and edge pauses.
+> travel speed. Save trots and gallops for fetch.
 > Avoid skating, exaggerated crouching and constant bouncing. Keep the renderer
 > bounded and dependency-free; don't add a game engine or import motion datasets.
 

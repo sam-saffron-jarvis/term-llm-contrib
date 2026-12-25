@@ -12,7 +12,6 @@ const descriptions = {
   dream: 'dreaming',
   peek: 'peeking out of bed',
   jump: 'welcoming you home',
-  zoom: 'doing zoomies',
   watch: 'watching closely',
   stalk: 'stalking a visitor',
   leap: 'pouncing',
@@ -21,7 +20,6 @@ const descriptions = {
   chase: 'chasing the ball',
   pick: 'picking up the ball',
   turn: 'turning around',
-  sprint: 'sprinting',
   carry: 'bringing the ball back',
   keep: 'keeping the ball',
   drop: 'dropping the ball',
@@ -156,19 +154,9 @@ export function activate(ui) {
       visitor.style.opacity = pose.opacity;
     }
   }
-  function nextBout(now) {
-    // Choose a whole little action, never a new random speed on every frame.
-    const room = direction > 0 ? limit - x : x;
-    if (bout === 'sniff') {
-      bout = 'amble';
-      boutLeft = 2.2 + Math.random() * 2.6;
-    } else if (room >= width && Math.random() < 0.72) {
-      scenes.start('sprint', now, track(), direction);
-      boutLeft = 2.2 + Math.random() * 2.6;
-    } else {
-      bout = 'sniff';
-      boutLeft = 1.6;
-    }
+  function nextBout() {
+    bout = bout === 'sniff' ? 'amble' : 'sniff';
+    boutLeft = bout === 'sniff' ? 1.6 : 3.5 + Math.random() * 3;
   }
   const reaction = pet.querySelector('.romeo-reaction');
 
@@ -299,7 +287,7 @@ export function activate(ui) {
     }
     if (wantsMotion && !typingOnly && !held && !scenes.playing && !reduced.matches) {
       boutLeft -= elapsed;
-      if (boutLeft <= 0) nextBout(now);
+      if (boutLeft <= 0) nextBout();
     }
     let state;
     if (mood === 'annoyed' || mood === 'bark' || mood === 'nose') state = nosePose;
@@ -351,7 +339,7 @@ export function activate(ui) {
     if (!pose && state === 'walk' && !reduced.matches) {
       const scale = width / 96;
       const distance = Math.max(0, direction > 0 ? limit - x : x);
-      // Ease both pace changes and approaches to the ledge. Runs stay short.
+      // Ease into a walk and slow down near the edge.
       const cruising = (strolling || typingOnly ? 14 : 19) * scale;
       const targetSpeed = Math.min(cruising, Math.sqrt(2 * 65 * scale * distance));
       const acceleration = (targetSpeed > speed ? 58 : 85) * scale;
@@ -367,23 +355,22 @@ export function activate(ui) {
       }
     }
     if (pose?.stride || pose?.bow != null || pose?.dip != null || pose?.front != null) {
-      speed = Math.abs(x - oldX) / Math.max(dt, 0.001);
+      // Only fetch owns the fast rig. Never carry its speed into a walk.
+      speed = 0;
+      if (pose.stride) lastRun = now;
       locomotion.run(pose);
     } else if (state === 'walk' && !reduced.matches) {
-      if (pose) speed = Math.abs(x - oldX) / Math.max(dt, 0.001);
+      if (pose) speed = 0;
       locomotion.update({
         delta: Math.abs(x - oldX) / (width / 120),
         dt,
-        velocity: speed / (width / 120),
+        velocity: Math.abs(x - oldX) / Math.max(dt, 0.001) / (width / 120),
         direction,
       });
     } else {
       speed = 0;
       locomotion.rest();
     }
-    const pace = speed > (30 * width) / 96 ? 'run' : 'amble';
-    if (pet.dataset.pace !== pace) pet.dataset.pace = pace;
-    if (pace === 'run') lastRun = now;
     const panting =
       !pose && now - lastRun < 4200 && mood === 'calm' && ['walk', 'rest', 'sit'].includes(state);
     set(pet, 'panting', String(panting));

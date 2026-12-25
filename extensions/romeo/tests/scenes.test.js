@@ -75,13 +75,27 @@ test('working bouts and their outcomes never replay on a new chat, idle stop or 
   assert.equal(phase('completed', 28003), undefined);
 });
 
-test('welcome has two round trips, keyboard focus and reduced motion cancel travel', () => {
+test('only fetch uses a fast gait; greetings stay put and deliveries and stalking are walks', () => {
   const scenes = createScenes();
   scenes.start('welcome', 0, track);
   assert.equal(scenes.sample(200, track, idle).act, 'jump');
-  for (let i = 0; i < 4; ++i)
-    assert.equal(scenes.sample(800 + i * 840, track, idle).direction, i % 2 ? -1 : 1);
-  assert.equal(scenes.sample(4200, track, idle).x, track.x);
+  assert.equal(scenes.sample(1000, track, idle).act, 'happy');
+  for (const kind of ['welcome', 'paper', 'encounter']) {
+    scenes.start(kind, 0, track);
+    let x = track.x;
+    for (let t = 0; t < 7000; t += 20) {
+      const pose = scenes.sample(t, track, awake);
+      if (!pose) break;
+      assert.equal(pose.stride, undefined);
+      if (kind === 'welcome') assert.equal(pose.x ?? x, track.x);
+      if (pose.state === 'walk') assert.ok((Math.abs(pose.x - x) * 50 * 120) / track.width <= 24);
+      x = pose.x ?? x;
+    }
+  }
+});
+
+test('keyboard focus and reduced motion cancel travel', () => {
+  const scenes = createScenes();
   for (const option of ['paused', 'reduced']) {
     scenes.start('fetch', 0, track);
     assert.equal(scenes.sample(300, track, { ...idle, [option]: true }), null);

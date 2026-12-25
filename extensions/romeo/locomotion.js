@@ -19,16 +19,16 @@ export function solveLeg(hx, hy, fx, fy, upper, lower, bend) {
 
 export function createLocomotion(pet) {
   const specs = [
-    { id: 'far-hind', x: 39, y: 58, bend: -1, walk: .5, trot: .5 },
-    { id: 'far-front', x: 77, y: 57, bend: 1, walk: .25, trot: 0 },
-    { id: 'near-hind', x: 34, y: 58, bend: -1, walk: 0, trot: 0 },
-    { id: 'near-front', x: 71, y: 57, bend: 1, walk: .75, trot: .5 },
+    { id: 'far-hind', x: 39, y: 58, bend: -1, walk: .5 },
+    { id: 'far-front', x: 77, y: 57, bend: 1, walk: .25 },
+    { id: 'near-hind', x: 34, y: 58, bend: -1, walk: 0 },
+    { id: 'near-front', x: 71, y: 57, bend: 1, walk: .75 },
   ];
   const legs = specs.map(spec => {
     const node = pet.querySelector(`[data-rig-leg="${spec.id}"]`);
     return { ...spec, paths: [...node.querySelectorAll('path')], paw: node.querySelector('ellipse'), planted: null, anchor: 0, liftFrom: 0 };
   });
-  let travel = 0, phase = 0, gait = 'walk', facing = 1, active = false;
+  let travel = 0, phase = 0, facing = 1, active = false;
   let body = 0, sprinting = false;
   const spine = pet.querySelector('.romeo-spine');
   const contour = spine.getAttribute('d');
@@ -37,8 +37,8 @@ export function createLocomotion(pet) {
     const footY = fy - body;
     const solved = solveLeg(x, y, fx, footY, 13, 12.5, leg.bend);
     // Soften the exaggerated 2D knee/elbow silhouette without moving either
-    // endpoint. Keep slightly more flex in the faster trot than in the walk.
-    const bendWeight = sprinting ? .44 + .28 * power : active && leg.mode === 'trot' ? .64 : .44;
+    // endpoint. Fetch adds flex as the stride opens up.
+    const bendWeight = .44 + .28 * power;
     const along = 13 / 25.5;
     const knee = {
       x: mix(mix(x, fx, along), solved.x, bendWeight),
@@ -84,45 +84,24 @@ export function createLocomotion(pet) {
       if (sprinting) rest();
       // delta and velocity are in SVG units, independent of mobile display size.
       if (!active || direction !== facing) {
-        travel = phase = 0; body = 0; gait = 'walk';
+        travel = phase = 0; body = 0;
         for (const leg of legs) leg.planted = null;
         facing = direction; active = true;
       }
-      const stride = gait === 'trot' ? 30 : 24;
-      const oldCycle = Math.floor(phase);
+      // The ledge always uses a four-beat walk, even after a delayed frame.
+      const stride = 24, duty = .72, reach = stride * duty / 2;
       travel += Math.max(0, delta);
-      phase += Math.max(0, delta) / stride;
-      // Keep existing foot phases intact during speed changes. Change gait only
-      // at a cycle boundary; planted world-space anchors are never reassigned.
-      if (Math.floor(phase) !== oldCycle) {
-        if (velocity > 37) gait = 'trot';
-        else if (velocity < 29) gait = 'walk';
-      }
+      phase = travel / stride;
       const energy = clamp((velocity - 18) / 42, 0, 1);
       const desiredBody = -(.25 + energy * .75) * (1 - Math.cos(phase * TAU * 2)) / 2;
       body += (desiredBody - body) * (1 - Math.exp(-dt * 14));
       for (const leg of legs) {
-        const offset = gait === 'trot' ? leg.trot : leg.walk;
-        if (leg.planted === null) {
-          leg.phase = phase + offset; leg.mode = gait;
-        } else {
-          const priorCycle = Math.floor(leg.phase);
-          let error = frac(phase + offset) - frac(leg.phase);
-          if (error > .5) error -= 1;
-          if (error < -.5) error += 1;
-          // Synchronize gradually; never rewind a foot or teleport a swing.
-          leg.phase += Math.max(0, delta) / stride * (1 + clamp(error * 3, -.3, .3));
-          if (Math.floor(leg.phase) !== priorCycle) leg.mode = gait;
-        }
-        const p = frac(leg.phase);
-        const cycleStride = leg.mode === 'trot' ? 30 : 24;
-        const duty = leg.mode === 'trot' ? .54 : .72;
-        const reach = cycleStride * duty / 2;
+        const p = frac(phase + leg.walk);
         const stance = p < duty;
         if (leg.planted === null) {
           leg.planted = stance;
-          leg.anchor = travel + leg.x + reach - cycleStride * p;
-          leg.liftFrom = travel + leg.x - reach - cycleStride * Math.max(0, p - duty);
+          leg.anchor = travel + leg.x + reach - stride * p;
+          leg.liftFrom = travel + leg.x - reach - stride * Math.max(0, p - duty);
         }
         let footX, footY = 79;
         if (stance) {
@@ -132,9 +111,9 @@ export function createLocomotion(pet) {
           if (leg.planted) leg.liftFrom = leg.anchor;
           const t = (p - duty) / (1 - duty);
           // Predict where the body will be at touchdown to avoid dragging toes.
-          const landing = travel + leg.x + reach + cycleStride * (1 - p);
+          const landing = travel + leg.x + reach + stride * (1 - p);
           footX = mix(leg.liftFrom, landing, smooth(t)) - travel;
-          footY -= Math.sin(Math.PI * t) ** 2 * (leg.mode === 'trot' ? 3.6 : 1.9);
+          footY -= Math.sin(Math.PI * t) ** 2 * 1.9;
         }
         leg.planted = stance;
         // Reach safety is only needed for abrupt resizes/turns and interruptions.

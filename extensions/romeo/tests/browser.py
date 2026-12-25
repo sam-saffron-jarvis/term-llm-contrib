@@ -155,7 +155,7 @@ def exercise(browser, mobile):
     tick(150)
     assert ev('dog.dataset.act') == 'jump'
     tick(900)
-    assert ev('dog.dataset.act') == 'zoom'
+    assert ev('dog.dataset.act') == 'happy'
     assert field.input_value() == 'unchanged draft'
     page.reload()
     tick(200)
@@ -174,6 +174,21 @@ def exercise(browser, mobile):
     ev("sendBtn.className = 'loading'")
     tick(1000)
     assert ev('dog.dataset.state') == 'walk'
+    # Follow multiple patrol bouts with a random roll that used to trigger sprints.
+    ev('''() => {
+      window.patrol = [];
+      const sample = () => {
+        patrol.push([dog.dataset.state, dog.dataset.rig, parseFloat(dog.style.left), performance.now()]);
+        if (patrol.length < 600) requestAnimationFrame(sample);
+      };
+      sample();
+    }''')
+    tick(9500)
+    patrol = ev('patrol')
+    assert {row[0] for row in patrol} >= {'walk', 'sniff'}
+    assert all(not row[1] for row in patrol)
+    for a, b in zip(patrol, patrol[10:]):
+        assert abs(b[2]-a[2]) <= box['width'] * .2 * (b[3]-a[3]+40) / 1000
     ev("sendBtn.className = ''")
     tick(300)
     assert ev('dog.dataset.state') == 'sit' and not ev('dog.dataset.act')

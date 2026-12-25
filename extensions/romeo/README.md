@@ -14,7 +14,7 @@ Review the files, rescan after CLI installation, enable **Romeo** and reload. Al
 
 ## Meet Romeo
 
-- **Double-tap empty space on the ledge** to throw a ball there, or focus the ledge and press **Enter** or **Space**. He usually gives it back.
+- **Double-tap empty space on the ledge** to throw a ball there, or focus the ledge and press **Enter** or **Space**. He saves his gallop and trot for fetch. He usually gives it back.
 - Pat his head or back, rub his tummy, or try three nose pokes in quick succession. Keyboard activation is always friendly. Try a second pat while he's enjoying the first.
 - He notices typing, walks while you work and eventually curls up. Give him a few uninterrupted minutes to dream or spot a visitor. Come back to the same tab after an hour away for a welcome.
 - On hosts with `ui.onActivityChanged`, he offers a paw when you’re needed and sniffs when offline. A completed run earns a newspaper; a failed one gets droopy ears. These are gestures, not authoritative status indicators.

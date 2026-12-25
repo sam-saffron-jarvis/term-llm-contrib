@@ -105,7 +105,6 @@
 }
 .romeo-tail { transform-origin: 31px 47px; animation: romeo-wag 1.1s ease-in-out infinite alternate; }
 .romeo-pet[data-state="walk"] .romeo-tail { animation-duration: .85s; }
-.romeo-pet[data-state="walk"][data-pace="run"] .romeo-tail { animation-duration: .38s; }
 .romeo-tongue, .romeo-front-pant, .romeo-yawn-mouth { opacity: 0; }
 .romeo-pet[data-panting="true"] :is(.romeo-tongue, .romeo-front-pant) { opacity: 1; }
 .romeo-pet[data-panting="true"] .romeo-neutral-mouth,
