@@ -81,6 +81,16 @@ def exercise(browser, mobile):
     hit(box['x'] + box['width'] / 2, box['y'] + 12)
     tick(150)
     assert ev('dog.dataset.state') == 'scritch'
+    # The actual belly and nose must match the touch zones in the rolled-over pose.
+    def pet_at(x, y):
+        hit(box['x'] + box['width'] * x / 120, box['y'] + box['height'] * y / 85)
+        tick(400)
+    pet_at(60, 62)
+    assert ev('dog.dataset.state') == 'belly'
+    pet_at(50, 64)
+    assert ev('dog.dataset.mood') == 'delighted'
+    pet_at(86, 62)
+    assert ev('dog.dataset.mood') == 'nose'
     assert ev('document.activeElement.id') == 'promptInput', ev('document.activeElement.outerHTML')
     rail = page.locator('.romeo-rail').bounding_box()
     for _ in range(2):

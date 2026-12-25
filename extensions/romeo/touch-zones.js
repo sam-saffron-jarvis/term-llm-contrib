@@ -6,7 +6,7 @@ export function installTouchZones(pet) {
     ['.romeo-upright', [61, 62, 18, 17], [61, 36, 9, 8]],
     ['.romeo-asleep', [49, 66, 23, 14], [101, 74, 8, 7]],
     ['.romeo-flopped', [46, 66, 22, 14], [91, 70, 8, 7]],
-    ['.romeo-bellyup', [53, 67, 23, 13], [93, 63, 8, 8]],
+    ['.romeo-bellyup', [50, 64, 22, 13], [86, 62, 7, 7]],
     ['.romeo-bedtime', [48, 52, 22, 13], [101, 49, 8, 7], '.romeo-bedtime-head'],
   ];
   function add(parent, zone, bounds) {

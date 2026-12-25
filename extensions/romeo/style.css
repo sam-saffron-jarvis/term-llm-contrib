@@ -33,7 +33,12 @@
 .romeo-pet[data-mood="bark"] .romeo-front-head { animation: romeo-woof .26s ease-out 2; }
 .romeo-pet[data-mood="bark"] .romeo-yawn-mouth { opacity: 1; transform-origin: 61px 39px; transform: scaleY(.55); }
 .romeo-pet[data-mood="bark"] .romeo-neutral-mouth { opacity: 0; }
-.romeo-pet[data-mood="delighted"] .romeo-reaction { color: #d78e9d; }
+.romeo-pet[data-mood="delighted"] .romeo-reaction {
+  top: 21%; left: 76%; padding: 0; background: none; border: 0; box-shadow: none;
+  color: #db6074; font-size: calc(var(--romeo-size) * .15); line-height: 1;
+  animation: romeo-heart 1.6s ease-in-out infinite;
+}
+@keyframes romeo-heart { 50% { transform: translate(-50%, -16%) scale(1.12); } }
 .romeo-pet[data-state="belly"][data-mood="delighted"] .romeo-belly-breathe { animation: romeo-tummy-wiggle 1.6s ease-in-out infinite; }
 .romeo-pet[data-state="belly"][data-mood="delighted"] .romeo-loose-paws { animation: romeo-happy-paws 1.1s ease-in-out infinite; }
 @keyframes romeo-nose-recoil { 35% { transform: translate(-2px, -1px) rotate(-7deg); } }
@@ -56,12 +61,12 @@
 .romeo-hat, .romeo-content-smile { opacity: 0; }
 .romeo-pet[data-hat="wood"] .romeo-upright .romeo-hat-wood,
 .romeo-pet[data-hat="melon"] .romeo-upright .romeo-hat-melon { opacity: 1; }
-.romeo-pet:is([data-state="scritch"], [data-state="belly"]) .romeo-content-smile { opacity: 1; }
-.romeo-pet:is([data-state="scritch"], [data-state="belly"]) .romeo-neutral-mouth { opacity: 0; }
-.romeo-pet:is([data-state="scritch"], [data-state="belly"]) .romeo-eye { animation: none; transform: scaleY(.15); }
+.romeo-pet[data-state="scritch"] .romeo-content-smile { opacity: 1; }
+.romeo-pet[data-state="scritch"] .romeo-neutral-mouth { opacity: 0; }
+.romeo-pet[data-state="scritch"] .romeo-eye { animation: none; transform: scaleY(.15); }
 .romeo-pet[data-state="scritch"] .romeo-front-head { transform: translateY(-1px) rotate(-11deg); animation: romeo-scritch 2.4s ease-in-out; }
 .romeo-pet[data-state="belly"] .romeo-belly-breathe { transform-origin: 59px 81px; animation: romeo-breathe 4.8s ease-in-out infinite; }
-.romeo-pet[data-state="belly"] .romeo-loose-paws { transform-origin: 77px 66px; animation: romeo-paw-relax 5s ease-in-out; }
+.romeo-pet[data-state="belly"] .romeo-loose-paws { transform-origin: 69px 64px; animation: romeo-paw-relax 5s ease-in-out; }
 @keyframes romeo-scritch { 0%, 100% { transform: rotate(-5deg); } 35%, 65% { transform: translateY(-1.5px) rotate(-11deg); } }
 @keyframes romeo-paw-relax { 35% { transform: rotate(-5deg); } 70% { transform: rotate(2deg); } }
 /* Four distinct hip rocks; the front paws and bed position remain anchored. */

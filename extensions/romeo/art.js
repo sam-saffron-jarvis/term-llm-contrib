@@ -244,28 +244,51 @@ export const artwork = `<svg aria-hidden="true" viewBox="0 0 120 85" xmlns="http
         <path d="M69 68L72 69M76 71L78 72M46 55L49 58M51 55L54 59M72 79v2M76 79v2M95 79v2" fill="none" stroke="#b7a993" stroke-width=".65"/>
       </g>
     </g>
-    <!-- Belly-up sprawl: loose paws, pale pink skin and Romeo's grey belly freckles. -->
-    <g class="romeo-bellyup" stroke="#958673" stroke-width=".65" stroke-linecap="round" stroke-linejoin="round">
+    <!-- On his back: hind legs splayed, wrists folded, cheek resting on the bed. -->
+    <g class="romeo-bellyup" stroke="#93816c" stroke-width=".85" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="63" cy="78.5" rx="42" ry="2.6" fill="#433833" opacity=".22" stroke="none"/>
       <g class="romeo-belly-breathe">
-        <path d="M27 68Q16 67 15 59Q12 57 12 61Q13 72 27 74" fill="url(#romeo-ivory)"/>
-        <path d="M34 61Q24 55 23 44Q22 40 27 40Q32 43 32 51L43 60" fill="url(#romeo-ivory)"/>
-        <path d="M27 69Q27 57 42 55Q63 51 81 62Q88 66 87 76Q73 83 52 81Q32 83 27 74Z" fill="url(#romeo-ivory)"/>
-        <path d="M37 65Q43 57 55 58Q69 57 74 65Q77 72 67 76Q49 80 36 73Z" fill="#dcc9c4" stroke="none"/>
-        <g fill="#9b9391" opacity=".72" stroke="none">
-          <path d="M40 63Q44 59 47 62L46 67Q40 70 40 63M53 68Q55 63 59 65Q62 68 57 71Q53 72 53 68M64 60Q68 60 69 64L65 66Q61 64 64 60M67 71Q71 68 73 71Q73 75 68 75Z"/>
-          <ellipse cx="47" cy="73" rx="2.8" ry="1.8"/><ellipse cx="53" cy="61" rx="1.9" ry="1.3"/>
+        <!-- Far limbs are behind the rump and ribcage. -->
+        <path d="M32 70Q20 73 12 64Q9 61 8 65Q11 78 30 76" fill="url(#romeo-ivory)"/>
+        <path d="M31 63Q24 55 24 48L18 45Q14 44 16 40Q18 37 23 40L30 43Q32 44 33 51L41 59" fill="#dbd2c2"/>
+        <path d="M17 42L20 43M20 40L22 42" stroke="#ac9983" fill="none"/>
+        <path d="M63 59Q65 47 61 42Q56 41 57 37Q58 34 63 35Q69 36 71 42Q75 50 73 58" fill="#d9cdb9"/>
+        <path d="M58 38L61 39M61 36L63 38" stroke="#a89783" fill="none"/>
+        <path d="M24 66Q24 56 34 53Q41 51 47 53Q54 54 60 51Q68 47 76 51L86 56L88 72Q80 80 67 79Q54 81 42 79Q27 79 24 66Z" fill="url(#romeo-ivory)"/>
+        <path d="M26 66Q24 59 32 55Q37 55 36 60Q30 61 31 68Z" fill="url(#romeo-tan)" stroke="none"/>
+        <path d="M32 63Q33 55 43 55Q56 57 64 53Q71 54 70 61Q66 69 58 71Q44 75 34 70Z" fill="#e6ccc4" stroke="none"/>
+        <g fill="#a49792" opacity=".72" stroke="none">
+          <path d="M37 59Q41 55 44 58Q45 62 41 63Q37 63 37 59M49 65Q49 61 54 62Q57 66 53 68Q50 69 49 65M60 57Q64 55 65 59Q64 62 61 61Z"/>
+          <ellipse cx="46" cy="69" rx="2.1" ry="1.5"/><ellipse cx="52" cy="58" rx="1.5" ry="1.1"/><ellipse cx="59" cy="66" rx="1.9" ry="1.4"/>
         </g>
-        <path d="M35 69Q28 68 24 73L20 77Q17 81 23 81L34 76L41 73" fill="url(#romeo-ivory)"/>
+        <!-- Near haunch and the underside of a relaxed back paw. -->
+        <path d="M39 74Q36 64 29 61L24 57L22 52Q21 48 17 49Q13 50 14 55Q14 61 20 64L26 71Q31 77 39 74" fill="url(#romeo-ivory)"/>
+        <g fill="#92736a" stroke="none" transform="rotate(-30 18 54)">
+          <ellipse cx="18" cy="56" rx="2.5" ry="2"/><circle cx="16" cy="52.5" r="1"/><circle cx="18.5" cy="51.6" r="1"/><circle cx="21" cy="52.6" r="1"/>
+        </g>
+        <path d="M44 74l4 2M52 72l4 2M59 71l5 2M69 69l5 2" fill="none" stroke="#fffaf0"/>
+        <path d="M72 51Q79 62 71 76L77 77Q84 63 78 51Z" fill="#258fc7" stroke="#367497"/>
+        <circle cx="73" cy="71" r="2.4" fill="#e9bd64" stroke="#b08645"/>
         <g class="romeo-loose-paws">
-          <path d="M70 64Q67 56 71 49Q73 46 77 49Q80 52 75 56L79 64M81 66Q84 56 89 55Q94 56 90 60L86 69" fill="url(#romeo-ivory)"/>
-          <path d="M72 49L74 51M75 49L77 51M88 57L90 59" fill="none" stroke="#aa9b89" stroke-width=".5"/>
-        </g>
-        <path d="M79 64L89 68L90 73L80 70Z" fill="#258fc7" stroke="#367497"/>
-        <path d="M31 66L28 62M37 59L35 56M53 56L51 53M59 79L61 81M38 77L37 80M66 59L68 56" fill="none" stroke="#f6f3e9" stroke-width=".7"/>
-        <g transform="translate(58 42) scale(.57) rotate(13 61 41)">
-          <use href="#romeo-face-art"/>
+          <g transform="translate(-4 0)">
+            <path d="M76 66Q79 57 76 49Q75 45 70 44L61 43Q57 43 56 47Q55 51 59 52Q62 53 65 50L68 51Q66 59 67 62Q68 66 72 67" fill="url(#romeo-ivory)"/>
+            <path d="M56.8 47L60 47.5M57.5 50L60.5 50M68 51L70 52" fill="none" stroke="#b59d89"/>
+          </g>
         </g>
       </g>
+      <!-- This cheek stays put when the belly wiggles. Ears fall towards the cushion. -->
+      <path d="M93 65Q107 66 114 75Q116 79 110 79L94 78Z" fill="#563c2d"/>
+      <path d="M81 58Q83 48 94 48Q105 47 109 58Q112 69 106 75Q101 81 90 79Q81 79 78 69Z" fill="url(#romeo-tan)"/>
+      <path d="M94 50Q96 43 103 44Q109 45 112 54Q113 59 108 57L99 54Z" fill="#51372b" stroke="#604331"/>
+      <path d="M100 47Q106 47 109 53" fill="none" stroke="#b98050"/>
+      <path d="M109 61Q102 60 96 61Q92 58 88 55Q84 53 80 55Q74 57 75 64L74 66L76 66Q73 70 78 74L78 76L81 75Q87 81 94 76Q100 73 95 65Q102 64 109 64Z" fill="url(#romeo-muzzle)" stroke="none"/>
+      <path d="M95 52Q90 54 93 58M98 68Q94 71 98 74" fill="none" stroke="#443228" stroke-width="1.65"/>
+      <path d="M96 51L99 53M101 67L103 71M88 75L87 78M85 75L82 77M82 72L78 74M81 57L78 56M79 59L76 58" fill="none" stroke="#fff7e9"/>
+      <path d="M84 63L81 64M80 58Q75 64 83 70Q80 67 82 64Q79 62 80 58Z" fill="#51352e" stroke="#72503f"/>
+      <path d="M79 62Q73 62 74 66Q75 69 81 66Z" fill="#dc8d8d" stroke="#b06b69"/>
+      <path d="M86 58Q90 58 89 63Q89 67 86 67Q83 66 82 62Q82 59 86 58Z" fill="url(#romeo-nose)" stroke="#473c33"/>
+      <path d="M86 59.5L87.5 61" fill="none" stroke="#aaa59f"/>
+      <path d="M90 55L89 53M84 56L82 54M89 70L88 73M92 69L92 72" stroke="#c2b3a1"/>
     </g>
     <g class="romeo-cloud" fill="#fffdf5" stroke="#9e9c93" stroke-width=".8">
       <circle cx="78" cy="49" r="2"/><circle cx="71" cy="42" r="3"/>
