@@ -1,0 +1,196 @@
+/* A little space of his own; no changes to colors, controls or transcript type. */
+/* This extension-owned layer is anchored directly to the composer box's top.
+   It stays out of grid flow, below composer menus and sidebar overlays. */
+.romeo-layer { position: absolute; inset: auto 0 100%; height: 0; pointer-events: none; z-index: var(--z-local-control, 2); }
+.romeo-layer .romeo-pet { pointer-events: auto; }
+.composer-box:has(> .romeo-layer:not([data-small="true"])) { margin-top: 60px; }
+.composer-box:has(> .romeo-layer[data-compact="true"]:not([data-small="true"])) { margin-top: 34px; }
+.romeo-layer[data-small="true"] > *, .romeo-layer [hidden] { display: none; }
+.romeo-pet { position: absolute; top: auto; bottom: -2px; width: var(--romeo-size); height: calc(var(--romeo-size) * 85 / 120); padding: 0; margin: 0; border: 0; border-radius: 10px; background: transparent; box-shadow: none; color: inherit; appearance: none; cursor: pointer; touch-action: manipulation; user-select: none; z-index: var(--z-local-control, 2); }
+.romeo-pet:hover, .romeo-pet:active { background: transparent; box-shadow: none; }
+.romeo-pet:focus-visible { outline: 2px solid var(--link, #60a5fa); outline-offset: 3px; }
+.romeo-pet svg { pointer-events: none; }
+/* Only the visible pose exposes its native SVG hit areas. Hidden poses cannot
+   intercept taps. No coordinate conversion, pointer capture or move tracking. */
+.romeo-touch-zone { fill: transparent; stroke: none; pointer-events: none; }
+.romeo-pet:is([data-state="walk"], [data-state="rest"], [data-state="sniff"]) .romeo-awake .romeo-touch-zone,
+.romeo-pet:is([data-state="sit"], [data-state="beg"], [data-state="scritch"], [data-state="yawn"]) .romeo-upright .romeo-touch-zone,
+.romeo-pet[data-state="sleep"] .romeo-asleep .romeo-touch-zone,
+.romeo-pet[data-state="flop"] .romeo-flopped .romeo-touch-zone,
+.romeo-pet[data-state="belly"] .romeo-bellyup .romeo-touch-zone,
+.romeo-pet[data-state="bedtime"] .romeo-bedtime .romeo-touch-zone { pointer-events: all; }
+.romeo-reaction { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); padding: 3px 8px; border: 1px solid var(--border-strong, #888); border-radius: 10px 10px 10px 3px; background: var(--surface, #2f2f2f); color: var(--text, #ececec); font: 600 11px/1.3 system-ui, sans-serif; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 5px #0002; }
+.romeo-reaction:empty { display: none; }
+.romeo-grumpy-brow, .romeo-bark-mouth { opacity: 0; }
+.romeo-pet:is([data-mood="annoyed"], [data-mood="bark"]) .romeo-grumpy-brow { opacity: 1; }
+.romeo-pet:is([data-mood="annoyed"], [data-mood="bark"]) .romeo-eye { animation: none; transform: scaleY(.7); }
+.romeo-pet:is([data-mood="annoyed"], [data-mood="bark"]) .romeo-tail { animation: none; transform: rotate(-12deg); }
+.romeo-pet[data-mood="alert"] .romeo-head { transform-origin: 80px 43px; transform: rotate(-5deg); }
+.romeo-pet[data-mood="bark"] .romeo-bark-mouth { opacity: 1; }
+.romeo-pet[data-mood="bark"] .romeo-head { transform-origin: 80px 43px; animation: romeo-woof .26s ease-out 2; }
+@keyframes romeo-woof { 40% { transform: translate(1.5px, -1px) rotate(-4deg); } }
+.romeo-pet[data-mood="nose"] :is(.romeo-head, .romeo-front-head) { animation: romeo-nose-recoil .7s ease-out; }
+.romeo-pet[data-mood="bark"] .romeo-front-head { animation: romeo-woof .26s ease-out 2; }
+.romeo-pet[data-mood="bark"] .romeo-yawn-mouth { opacity: 1; transform-origin: 61px 39px; transform: scaleY(.55); }
+.romeo-pet[data-mood="bark"] .romeo-neutral-mouth { opacity: 0; }
+.romeo-pet[data-mood="delighted"] .romeo-reaction { color: #d78e9d; }
+.romeo-pet[data-state="belly"][data-mood="delighted"] .romeo-belly-breathe { animation: romeo-tummy-wiggle 1.6s ease-in-out infinite; }
+.romeo-pet[data-state="belly"][data-mood="delighted"] .romeo-loose-paws { animation: romeo-happy-paws 1.1s ease-in-out infinite; }
+@keyframes romeo-nose-recoil { 35% { transform: translate(-2px, -1px) rotate(-7deg); } }
+@keyframes romeo-tummy-wiggle { 25% { transform: rotate(-1.5deg); } 75% { transform: rotate(1deg); } }
+@keyframes romeo-happy-paws { 50% { transform: rotate(-7deg); } }
+.romeo-pet[hidden] { display: none; }
+.romeo-pet svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 1px .6px #0002); }
+.romeo-facing { transform-origin: 60px 42px; }
+.romeo-pet[data-direction="left"] .romeo-facing { transform: scaleX(-1); }
+.romeo-awake, .romeo-asleep, .romeo-upright, .romeo-flopped, .romeo-bedtime, .romeo-bed, .romeo-bellyup { transition: opacity .3s ease; }
+.romeo-awake { opacity: 1; }
+.romeo-asleep, .romeo-upright, .romeo-flopped, .romeo-bedtime, .romeo-bed, .romeo-bellyup { opacity: 0; }
+.romeo-pet:is([data-state="sleep"], [data-state="sit"], [data-state="beg"], [data-state="flop"], [data-state="bedtime"], [data-state="yawn"], [data-state="scritch"], [data-state="belly"]) .romeo-awake { opacity: 0; }
+.romeo-pet[data-state="sleep"] .romeo-asleep { opacity: 1; }
+.romeo-pet:is([data-state="sit"], [data-state="beg"], [data-state="yawn"], [data-state="scritch"]) .romeo-upright { opacity: 1; }
+.romeo-pet[data-state="flop"] .romeo-flopped { opacity: 1; }
+.romeo-pet[data-state="bedtime"] .romeo-bedtime { opacity: 1; transform-origin: 60px 81px; transform: scaleY(.84); }
+.romeo-pet:is([data-state="bedtime"], [data-state="flop"], [data-state="sleep"], [data-state="belly"]) .romeo-bed { opacity: 1; }
+.romeo-pet[data-state="belly"] .romeo-bellyup { opacity: 1; }
+.romeo-hat, .romeo-content-smile { opacity: 0; }
+.romeo-pet[data-hat="wood"] .romeo-upright .romeo-hat-wood,
+.romeo-pet[data-hat="melon"] .romeo-upright .romeo-hat-melon { opacity: 1; }
+.romeo-pet:is([data-state="scritch"], [data-state="belly"]) .romeo-content-smile { opacity: 1; }
+.romeo-pet:is([data-state="scritch"], [data-state="belly"]) .romeo-neutral-mouth { opacity: 0; }
+.romeo-pet:is([data-state="scritch"], [data-state="belly"]) .romeo-eye { animation: none; transform: scaleY(.15); }
+.romeo-pet[data-state="scritch"] .romeo-front-head { transform: translateY(-1px) rotate(-11deg); animation: romeo-scritch 2.4s ease-in-out; }
+.romeo-pet[data-state="belly"] .romeo-belly-breathe { transform-origin: 59px 81px; animation: romeo-breathe 4.8s ease-in-out infinite; }
+.romeo-pet[data-state="belly"] .romeo-loose-paws { transform-origin: 77px 66px; animation: romeo-paw-relax 5s ease-in-out; }
+@keyframes romeo-scritch { 0%, 100% { transform: rotate(-5deg); } 35%, 65% { transform: translateY(-1.5px) rotate(-11deg); } }
+@keyframes romeo-paw-relax { 35% { transform: rotate(-5deg); } 70% { transform: rotate(2deg); } }
+/* Four distinct hip rocks; the front paws and bed position remain anchored. */
+.romeo-pet[data-state="bedtime"] .romeo-hips { transform-origin: 73px 53px; animation: romeo-hip-rock .7s .15s 4 ease-in-out; }
+.romeo-pet[data-state="bedtime"] .romeo-bed-cushion { transform-origin: 76px 82px; animation: romeo-cushion-squish .7s .15s 4 ease-in-out; }
+.romeo-pet[data-state="bedtime"] .romeo-bedtime-head { transform-origin: 76px 49px; animation: romeo-bed-nod .7s .15s 4 ease-in-out; }
+@keyframes romeo-hip-rock {
+  0%, 100% { transform: translate(-2px, 1px) rotate(-1deg); }
+  40% { transform: translate(4px, 2px) rotate(3deg); }
+  65% { transform: translate(2px, 1.5px) rotate(1deg); }
+}
+@keyframes romeo-cushion-squish { 40% { transform: scaleY(.86); } }
+@keyframes romeo-bed-nod { 40% { transform: translate(.8px, 1px) rotate(2deg); } }
+.romeo-front-head { transform-origin: 61px 41px; transform: rotate(-5deg); transition: transform .4s ease; }
+.romeo-raised-paws { opacity: 0; transform-origin: 61px 53px; transition: opacity .25s ease, transform .4s ease; transform: translateY(4px); }
+.romeo-ground-paws { transition: opacity .25s ease; }
+.romeo-upright-chest { transform-origin: 61px 76px; transition: transform .4s ease; }
+.romeo-pet[data-state="beg"] .romeo-ground-paws { opacity: 0; }
+.romeo-pet[data-state="beg"] .romeo-raised-paws { opacity: 1; transform: none; }
+.romeo-pet[data-state="beg"] .romeo-front-head { transform: translateY(-3px) rotate(4deg); }
+.romeo-pet[data-state="beg"] .romeo-upright-chest { transform: scaleY(1.08); }
+.romeo-pet[data-state="beg"] .romeo-upright { transform-origin: 61px 81px; animation: romeo-balance 2.4s ease-in-out; }
+@keyframes romeo-balance { 35% { transform: rotate(-1.5deg); } 70% { transform: rotate(1deg); } }
+/* The small IK rig owns limb paths; body lift is cancelled at planted feet. */
+.romeo-rig-leg { stroke-linecap: round; }
+.romeo-pet[data-state="walk"] .romeo-awake { transform: translateY(var(--romeo-lift, 0px)); }
+.romeo-head { transform-origin: 80px 43px; transition: transform .4s ease; }
+.romeo-pet[data-state="walk"] .romeo-head { transition: none; transform: rotate(var(--romeo-nod, 0deg)); }
+.romeo-tag { transform-origin: 85px 45px; }
+.romeo-pet[data-state="walk"] .romeo-tag { transform: rotate(var(--romeo-tag, 0deg)); }
+.romeo-pet[data-state="sniff"] .romeo-head { animation: romeo-sniff 1.6s ease-in-out both; }
+.romeo-pet[data-state="sniff"] .romeo-tail { animation-duration: 1.5s; }
+@keyframes romeo-sniff {
+  0%, 100% { transform: none; }
+  25%, 65% { transform: translate(1px, 2px) rotate(14deg); }
+  45%, 80% { transform: translate(1.5px, 2.6px) rotate(16deg); }
+}
+.romeo-tail { transform-origin: 31px 47px; animation: romeo-wag 1.1s ease-in-out infinite alternate; }
+.romeo-pet[data-state="walk"] .romeo-tail { animation-duration: .85s; }
+.romeo-pet[data-state="walk"][data-pace="run"] .romeo-tail { animation-duration: .38s; }
+.romeo-tongue, .romeo-front-pant, .romeo-yawn-mouth { opacity: 0; }
+.romeo-pet[data-panting="true"] :is(.romeo-tongue, .romeo-front-pant) { opacity: 1; }
+.romeo-pet[data-panting="true"] .romeo-neutral-mouth,
+.romeo-pet[data-state="yawn"] .romeo-neutral-mouth { opacity: 0; }
+.romeo-pet[data-panting="true"] .romeo-front-pant { transform-origin: 61px 42px; animation: romeo-pant 1s ease-in-out infinite; }
+.romeo-pet[data-state="yawn"] .romeo-yawn-mouth { opacity: 1; transform-origin: 61px 39px; animation: romeo-yawn 2.6s ease-in-out both; }
+.romeo-pet[data-state="yawn"] .romeo-front-head { animation: romeo-yawn-tilt 2.6s ease-in-out both; }
+.romeo-pet[data-state="yawn"] .romeo-eye { animation: none; transform: scaleY(.18); }
+.romeo-pet[data-state="sit"][data-mood="calm"] .romeo-eye { animation: none; transform: scaleY(.7); }
+/* Finer contour lines keep the fur from looking like a sticker outline. */
+.romeo-facing, .romeo-upright, .romeo-flopped, .romeo-bedtime { stroke: #958673; stroke-width: .65; }
+@keyframes romeo-pant { 50% { transform: translateY(.65px); } }
+@keyframes romeo-yawn { 0%, 100% { opacity: 0; transform: scaleY(.15); } 25%, 65% { opacity: 1; transform: scaleY(1); } }
+@keyframes romeo-yawn-tilt { 0%, 100% { transform: rotate(-5deg); } 35%, 65% { transform: translateY(-1.5px) rotate(1deg); } }
+.romeo-eye { transform-box: fill-box; transform-origin: center; animation: romeo-blink 6.4s infinite; }
+.romeo-nap-body { transform-origin: 60px 81px; animation: romeo-breathe 4.2s ease-in-out infinite; }
+.romeo-zzz { color: var(--text-muted, #999); animation: romeo-dream 4.2s ease-in-out infinite; }
+@keyframes romeo-wag { from { transform: rotate(-7deg); } to { transform: rotate(9deg); } }
+@keyframes romeo-blink { 0%, 44%, 48%, 100% { transform: scaleY(1); } 46% { transform: scaleY(.12); } }
+@keyframes romeo-breathe { 50% { transform: scaleY(1.025); } }
+@keyframes romeo-dream { 50% { transform: translateY(-3px); } }
+@media (max-width: 600px) {
+  .composer-box:has(> .romeo-layer:not([data-small="true"])) { margin-top: 46px; }
+}
+/* The empty part of the ledge handles fetch, never the transcript or editor. */
+.romeo-rail { position: absolute; inset: auto 42px 0 6px; height: calc(var(--romeo-size) * .54); pointer-events: auto; touch-action: manipulation; user-select: none; }
+.romeo-options, .romeo-panel { position: absolute; pointer-events: auto; right: 0; color: var(--text, inherit); }
+.romeo-options { bottom: 0; width: 40px; height: 34px; display: grid; place-items: center; padding: 0; background: none; border: 0; opacity: .48; cursor: pointer; border-radius: 12px; }
+.romeo-options:is(:hover, :focus-visible, [aria-expanded="true"]) { opacity: 1; background: var(--surface, #8882); }
+.romeo-options svg { width: 16px; height: 16px; }
+.romeo-panel { bottom: 38px; z-index: 4; display: grid; gap: 3px; width: min(250px, 100%); box-sizing: border-box; max-height: min(280px, 48dvh); overflow: auto; background: var(--surface, Canvas); border: 1px solid var(--border, #8886); border-radius: 15px; box-shadow: 0 8px 25px #0002; padding: 10px; font: 13px/1.3 system-ui, sans-serif; }
+.romeo-panel label { display: flex; align-items: center; gap: 8px; min-height: 35px; cursor: pointer; }
+.romeo-panel input { accent-color: var(--link, #258fc7); }
+.romeo-panel button { border: 0; background: #8299b226; border-radius: 8px; color: inherit; font: inherit; font-weight: 600; min-height: 36px; cursor: pointer; }
+.romeo-panel button:disabled { opacity: .6; cursor: default; }
+.romeo-ball, .romeo-visitor { position: absolute; bottom: 0; left: 6px; width: calc(var(--romeo-size) * .15); margin-left: calc(var(--romeo-size) * -.075); height: auto; overflow: visible; pointer-events: none; z-index: 3; }
+.romeo-visitor { width: calc(var(--romeo-size) * .23); margin-left: calc(var(--romeo-size) * -.115); }
+.romeo-visitor[data-kind="butterfly"] .romeo-ladybird, .romeo-visitor[data-kind="ladybird"] .romeo-butterfly { display: none; }
+.romeo-butterfly { animation: romeo-flutter .19s infinite alternate ease-in-out; }
+@keyframes romeo-flutter { to { transform: scaleX(.36); } }
+.romeo-held, .romeo-paper, .romeo-soil, .romeo-soil use, .romeo-cloud, .romeo-cloud use, .romeo-cloud g { display: none; }
+.romeo-pet:is([data-act="carry"], [data-act="keep"]) .romeo-held,
+.romeo-pet[data-act="paper"] .romeo-paper,
+.romeo-pet:is([data-act="dig"], [data-act="bury"]) .romeo-soil,
+.romeo-pet[data-act="bury"] .romeo-soil use,
+.romeo-pet[data-dream="ball"] .romeo-cloud use[href="#romeo-ball"],
+.romeo-pet[data-dream="bone"] .romeo-cloud use[href="#romeo-bone"],
+.romeo-pet[data-dream="squirrel"] .romeo-cloud g { display: inline; }
+.romeo-pet[data-act="dream"] .romeo-cloud { display: inline; animation: romeo-thought 4.4s both; transform-origin: 75px 47px; }
+.romeo-pet[data-act="dream"] .romeo-zzz { opacity: 0; }
+.romeo-pet[data-act="dream"] .romeo-sleep-ear { transform-origin: 74px 60px; animation: romeo-twitch .23s 1.4s 3; }
+.romeo-pet[data-act="dream"] .romeo-sleep-paw { transform-origin: 63px 77px; animation: romeo-twitch .28s .5s 12; }
+.romeo-open-eye { display: none; }
+.romeo-pet[data-act="peek"] .romeo-open-eye { display: inline; }
+.romeo-pet[data-act="peek"] .romeo-flopped { transform-origin: 33px 80px; transform: rotate(-5deg); }
+@keyframes romeo-twitch { 50% { transform: rotate(-16deg); } }
+@keyframes romeo-thought { 0%, 100% { opacity: 0; transform: scale(.45); } 15%, 83% { opacity: .94; transform: scale(1); } }
+.romeo-pet[data-act="jump"] .romeo-upright { animation: romeo-hop .36s 2; }
+.romeo-pet[data-act="leap"] .romeo-awake { animation: romeo-hop .57s; }
+@keyframes romeo-hop { 45% { transform: translateY(-11px) rotate(-3deg); } 90% { transform: translateY(1px); } }
+.romeo-pet:is([data-act="bow"], [data-act="pick"], [data-act="miss"], [data-act="dig"], [data-act="bury"]) .romeo-awake { transform-origin: 31px 80px; transform: rotate(13deg); }
+.romeo-pet:is([data-act="bow"], [data-act="pick"], [data-act="miss"], [data-act="dig"], [data-act="bury"]) [data-rig-leg$="front"] { transform-origin: 74px 57px; transform: rotate(-51deg) scaleY(.7); }
+.romeo-pet:is([data-act="bow"], [data-act="pick"], [data-act="miss"]) .romeo-head { transform: rotate(18deg) translateY(5px); }
+.romeo-pet[data-act="watch"] .romeo-head { transform: rotate(-12deg); }
+.romeo-pet[data-act="stalk"] .romeo-head { transform: rotate(11deg); }
+.romeo-pet[data-act="stalk"] .romeo-tail { animation: none; transform: rotate(-26deg); }
+.romeo-pet[data-act="keep"] .romeo-head { animation: romeo-tug .45s 4 alternate; }
+@keyframes romeo-tug { to { transform: rotate(-10deg) translateX(-6px); } }
+.romeo-pet[data-act="lost"] .romeo-head { animation: romeo-sniff 2.7s 3; }
+.romeo-pet[data-act="alert"] .romeo-front-head { transform: translateY(-3px) rotate(8deg); }
+.romeo-pet[data-act="paw"] .romeo-front-head { transform: rotate(15deg); }
+.romeo-pet[data-act="paw"] .romeo-raised-paws { opacity: 1; transform: none; }
+.romeo-pet[data-act="paw"] :is(.romeo-leg-l, .romeo-raised-paws > :not(.romeo-paw-l)) { opacity: 0; }
+.romeo-pet[data-act="sad"] .romeo-front-head { transform: translateY(6px) rotate(-8deg); }
+.romeo-pet[data-act="sad"] .romeo-ear-l { transform-origin: 47px 17px; transform: rotate(21deg) scaleY(1.38); }
+.romeo-pet[data-act="sad"] .romeo-ear-r { transform-origin: 74px 17px; transform: rotate(-21deg) scaleY(1.38); }
+.romeo-pet:is([data-act="dig"], [data-act="bury"]) .romeo-head { animation: romeo-nuzzle .4s infinite alternate; }
+.romeo-pet:is([data-act="dig"], [data-act="bury"]) [data-rig-leg$="front"] { animation: romeo-scrape .38s infinite; }
+.romeo-pet:is([data-act="dig"], [data-act="bury"]) [data-rig-leg="far-front"] { animation-delay: -.19s; }
+.romeo-soil { transform: rotate(-13deg); transform-origin: 31px 80px; }
+.romeo-soil circle { animation: romeo-earth .52s infinite; }
+.romeo-soil circle:nth-of-type(2) { animation-delay: -.17s; }
+.romeo-soil circle:nth-of-type(3) { animation-delay: -.36s; }
+.romeo-soil use { animation: romeo-bury 2s ease-in both; }
+@keyframes romeo-earth { 50% { transform: translate(-19px, -14px); } to { transform: translate(-36px, 1px); opacity: 0; } }
+@keyframes romeo-nuzzle { from { transform: rotate(7deg); } to { transform: rotate(21deg) translateY(4px); } }
+@keyframes romeo-scrape { 50% { transform: rotate(4deg) scaleY(.56); } }
+@keyframes romeo-bury { 60% { transform: translateY(2px); opacity: 1; } to { transform: translateY(7px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .romeo-layer * { animation: none !important; transition: none !important; }
+  .romeo-pet[data-state="walk"] :is(.romeo-awake, .romeo-head, .romeo-tag) { transform: none; }
+}

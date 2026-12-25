@@ -1,0 +1,164 @@
+"""Offline interaction regression test. No account, live server or credentials."""
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+PAGE = '''<!doctype html><meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="/style.css">
+<style>body{margin:10px} .composer-box{position:relative;border:1px solid gray}</style>
+<div id="root"><div id="transcript" style="height:380px;overflow:auto"><div style="height:2000px"></div></div>
+<div class="composer"><div class="composer-box"><textarea id="promptInput"></textarea>
+<div class="composer-actions"><button id="sendBtn">Send</button></div></div></div></div>
+<div id="mount"></div>
+<script type="module">
+import {activate} from '/main.js';
+let id = 'a';
+const modern = !location.search;
+const ui = {root, mount, onSessionChanged(fn){window.select = fn; fn(id); return () => {} }};
+if (modern) ui.onActivityChanged = fn => {
+  window.select = (sessionId, phase='idle') => fn({sessionId, phase});
+  select(id);
+  return () => {};
+};
+window.cleanup = activate(ui);
+window.dog = document.querySelector('.romeo-pet');
+window.writes = 0;
+new MutationObserver(rows => writes += rows.length).observe(mount, {subtree:true,attributes:true});
+window.hide = value => {
+  Object.defineProperty(document,'hidden',{configurable:true, value});
+  document.dispatchEvent(new Event('visibilitychange'));
+};
+</script>'''
+
+
+def fixture(route):
+    name = route.request.url.split('/')[-1]
+    if name.endswith(('.js', '.css')) and (ROOT / name).is_file():
+        return route.fulfill(path=ROOT / name)
+    route.fulfill(content_type='text/html', body=PAGE)
+
+
+def exercise(browser, mobile):
+    page = browser.new_page(viewport={'width': 390 if mobile else 960, 'height': 760},
+                            is_mobile=mobile, has_touch=mobile)
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.route('**/*', fixture)
+    page.clock.install(time='2026-01-01T12:00:00Z')
+    page.clock.pause_at('2026-01-01T12:00:02Z')
+    page.add_init_script('Math.random = () => 0.01')
+    page.goto('http://fixture.test/')
+    tick = page.clock.run_for
+    ev = page.evaluate
+    tick(200)
+    assert not errors, errors
+    pet = page.locator('.romeo-pet')
+    assert pet.is_visible()
+    page.clock.fast_forward(18000)
+    tick(400)
+    assert ev('dog.dataset.state') == 'sleep'
+    ev('writes = 0')
+    tick(1000)
+    ev("for (let i=0; i<30; i++) transcript.dispatchEvent(new Event('scroll'))")
+    assert ev('writes') == 0
+    page.clock.fast_forward(93000)
+    tick(350)
+    assert ev('dog.dataset.dream') == 'ball'
+    page.clock.fast_forward(6000)
+    tick(250)
+    assert ev('dog.dataset.state') == 'sleep'
+    page.clock.fast_forward(115000)
+    tick(350)
+    assert ev('dog.dataset.act') == 'watch'
+    assert page.locator('.romeo-visitor').is_visible()
+    field = page.locator('#promptInput')
+    field.fill('unchanged draft')
+    tick(320)
+    assert ev('dog.dataset.state') == 'sit'
+    box = pet.bounding_box()
+    hit = page.touchscreen.tap if mobile else page.mouse.click
+    hit(box['x'] + box['width'] / 2, box['y'] + 12)
+    tick(150)
+    assert ev('dog.dataset.state') == 'scritch'
+    assert ev('document.activeElement.id') == 'promptInput', ev('document.activeElement.outerHTML')
+    rail = page.locator('.romeo-rail').bounding_box()
+    for _ in range(2):
+        hit(rail['x'] + rail['width'] - 30, rail['y'] + 15)
+        tick(100)
+    assert ev('dog.dataset.act') == 'watch', ev('dog.dataset.act')
+    tick(200)
+    assert ev('dog.dataset.act') == 'bow'
+    assert page.locator('.romeo-ball').is_visible()
+    assert ev('document.activeElement.id') == 'promptInput'
+    tick(700)
+    assert ev('dog.dataset.act') == 'chase'
+    ev("select('b')")
+    tick(120)
+    assert not page.locator('.romeo-ball').is_visible()
+    for phase, act in [('working', 'alert'), ('waiting', 'paw'), ('compacting', 'bury'),
+                       ('completed', 'paper'), ('working', 'alert'), ('failed', 'sad'), ('offline', 'lost')]:
+        ev(f"select('b', '{phase}')")
+        tick(120)
+        assert ev('dog.dataset.act') == act, (act, ev('dog.dataset.act'))
+    ev("select('b'); hide(true)")
+    page.clock.fast_forward(30000)
+    ev('hide(false)')
+    tick(150)
+    assert ev('dog.dataset.act') != 'jump'
+    ev('hide(true)')
+    page.clock.fast_forward(3600000)
+    ev('hide(false)')
+    tick(150)
+    assert ev('dog.dataset.act') == 'jump'
+    tick(900)
+    assert ev('dog.dataset.act') == 'zoom'
+    page.locator('.romeo-options').click()
+    page.get_by_label('Compact size').check()
+    page.get_by_label('Bark on nose pokes').uncheck()
+    page.get_by_label('Bedtime mischief').check()
+    tick(150)
+    assert ev('getComputedStyle(mount.parentElement).marginTop') == '34px'
+    page.keyboard.press('Escape')
+    assert not page.locator('.romeo-panel').is_visible()
+    assert field.input_value() == 'unchanged draft'
+    page.reload()
+    tick(200)
+    page.locator('.romeo-options').click()
+    assert page.get_by_label('Compact size').is_checked()
+    assert not page.get_by_label('Bark on nose pokes').is_checked()
+    assert page.get_by_label('Bedtime mischief').is_checked()
+    page.emulate_media(reduced_motion='reduce')
+    page.wait_for_function("document.querySelector('.romeo-panel button').disabled", polling=50, timeout=2000)
+    ev("select('a', 'working')")
+    tick(1500)
+    assert ev('dog.style.left') == '24px'
+    assert ev('dog.getAnimations({subtree:true}).length') == 0
+    ev('cleanup()')
+    assert page.locator('.romeo-layer').count() == 0
+    assert ev('mount.childElementCount') == 0
+    page.emulate_media(reduced_motion='no-preference')
+    page.goto('http://fixture.test/?legacy')
+    tick(300)
+    ev("sendBtn.className = 'loading'")
+    tick(1000)
+    assert ev('dog.dataset.state') == 'walk'
+    ev("sendBtn.className = ''")
+    tick(300)
+    assert ev('dog.dataset.state') == 'sit' and not ev('dog.dataset.act')
+    ev("document.querySelector('.composer-box').replaceWith(document.createElement('div')); document.querySelector('.composer div').className='composer-box'")
+    tick(500)
+    assert ev('dog.isConnected')
+    assert not errors, errors
+    page.close()
+    print('Passed:', 'touch' if mobile else 'desktop')
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'))
+        try:
+            for phone in [False, True]:
+                exercise(browser, phone)
+        finally:
+            browser.close()
