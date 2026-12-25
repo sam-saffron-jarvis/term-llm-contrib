@@ -33,4 +33,4 @@ Disable in Settings or run `term-llm extensions remove romeo`, rescan and reload
 
 Run `npm run check && npm test` with Node 22+. No install needed. For Chromium interaction checks with an offline fixture, run `CHROMIUM_PATH=/path/to/chromium uv run --with playwright python tests/browser.py`. The fixture covers desktop and emulated touch, not a real phone keyboard.
 
-Want your own companion? [Build a pet](docs/BUILD_A_PET.md) · [Prompt cookbook](docs/PROMPTS.md) · [MIT license](LICENSE)
+Want your own companion? [Build a pet](docs/BUILD_A_PET.md) · [Prompt cookbook](docs/PROMPTS.md) · [MIT license](../../LICENSE)

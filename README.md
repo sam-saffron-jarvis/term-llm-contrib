@@ -26,3 +26,7 @@ device IDs or session exports.
 
 Use public interfaces without requiring a core checkout. Submit CLI, Hub and
 shared API changes to [term-llm](https://github.com/term-llm/term-llm).
+
+## License
+
+This repository is licensed under the [MIT License](LICENSE).
