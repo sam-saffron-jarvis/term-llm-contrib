@@ -5,7 +5,7 @@
 .romeo-layer .romeo-pet { pointer-events: auto; }
 .composer-box:has(> .romeo-layer:not([data-small="true"])) { margin-top: 60px; }
 .romeo-layer[data-small="true"] > *, .romeo-layer [hidden] { display: none; }
-.romeo-pet { position: absolute; top: auto; bottom: -2px; width: var(--romeo-size); height: calc(var(--romeo-size) * 85 / 120); padding: 0; margin: 0; border: 0; border-radius: 10px; background: transparent; box-shadow: none; color: inherit; appearance: none; cursor: pointer; touch-action: manipulation; user-select: none; z-index: var(--z-local-control, 2); }
+.romeo-pet { position: absolute; left: 0; top: auto; bottom: -2px; width: var(--romeo-size); height: calc(var(--romeo-size) * 85 / 120); padding: 0; margin: 0; border: 0; border-radius: 10px; background: transparent; box-shadow: none; color: inherit; appearance: none; cursor: pointer; touch-action: manipulation; user-select: none; z-index: var(--z-local-control, 2); }
 .romeo-pet:hover, .romeo-pet:active { background: transparent; box-shadow: none; }
 .romeo-pet:focus-visible, .romeo-rail:focus-visible { outline: 2px solid var(--link, #60a5fa); outline-offset: 3px; }
 .romeo-pet svg { pointer-events: none; }
@@ -44,7 +44,7 @@
 @keyframes romeo-tummy-wiggle { 25% { transform: rotate(-1.5deg); } 75% { transform: rotate(1deg); } }
 @keyframes romeo-happy-paws { 50% { transform: rotate(-7deg); } }
 .romeo-pet[hidden] { display: none; }
-.romeo-pet svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 1px .6px #0002); }
+.romeo-pet svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .romeo-facing { transform-origin: 60px 42px; }
 .romeo-pet[data-direction="left"] .romeo-facing { transform: scaleX(-1); }
 .romeo-awake, .romeo-asleep, .romeo-upright, .romeo-flopped, .romeo-bedtime, .romeo-bed, .romeo-bellyup { transition: opacity .3s ease; }
@@ -91,11 +91,10 @@
 @keyframes romeo-balance { 35% { transform: rotate(-1.5deg); } 70% { transform: rotate(1deg); } }
 /* The small IK rig owns limb paths; body lift is cancelled at planted feet. */
 .romeo-rig-leg { stroke-linecap: round; }
-.romeo-pet[data-state="walk"] .romeo-awake { transform: translateY(var(--romeo-lift, 0px)); }
 .romeo-head { transform-origin: 80px 43px; transition: transform .4s ease; }
-.romeo-pet[data-state="walk"] .romeo-head { transition: none; transform: rotate(var(--romeo-nod, 0deg)); }
+.romeo-pet[data-state="walk"] .romeo-head { transition: none; }
 .romeo-tag { transform-origin: 85px 45px; }
-.romeo-pet[data-state="walk"] .romeo-tag { transform: rotate(var(--romeo-tag, 0deg)); }
+.romeo-pet[data-rig][data-state="walk"] .romeo-tag { transform: rotate(var(--romeo-tag, 0deg)); }
 .romeo-pet[data-state="sniff"] .romeo-head { animation: romeo-sniff 1.6s ease-in-out both; }
 .romeo-pet[data-state="sniff"] .romeo-tail { animation-duration: 1.5s; }
 @keyframes romeo-sniff {
@@ -103,7 +102,8 @@
   25%, 65% { transform: translate(1px, 2px) rotate(14deg); }
   45%, 80% { transform: translate(1.5px, 2.6px) rotate(16deg); }
 }
-.romeo-tail { transform-origin: 31px 47px; animation: romeo-wag 1.1s ease-in-out infinite alternate; }
+.romeo-tail { transform-origin: 31px 47px; }
+:where(.romeo-pet:is([data-state="walk"], [data-state="rest"], [data-state="sniff"])) .romeo-tail { animation: romeo-wag 1.1s ease-in-out infinite alternate; }
 .romeo-pet[data-state="walk"] .romeo-tail { animation-duration: .85s; }
 .romeo-tongue, .romeo-front-pant, .romeo-yawn-mouth { opacity: 0; }
 .romeo-pet[data-panting="true"] :is(.romeo-tongue, .romeo-front-pant) { opacity: 1; }
@@ -119,9 +119,13 @@
 @keyframes romeo-pant { 50% { transform: translateY(.65px); } }
 @keyframes romeo-yawn { 0%, 100% { opacity: 0; transform: scaleY(.15); } 25%, 65% { opacity: 1; transform: scaleY(1); } }
 @keyframes romeo-yawn-tilt { 0%, 100% { transform: rotate(-5deg); } 35%, 65% { transform: translateY(-1.5px) rotate(1deg); } }
-.romeo-eye { transform-box: fill-box; transform-origin: center; animation: romeo-blink 6.4s infinite; }
-.romeo-nap-body { transform-origin: 60px 81px; animation: romeo-breathe 4.2s ease-in-out infinite; }
-.romeo-zzz { color: var(--text-muted, #999); animation: romeo-dream 4.2s ease-in-out infinite; }
+/* Opacity alone doesn't stop a hidden SVG animation from ticking. */
+.romeo-eye { transform-box: fill-box; transform-origin: center; }
+:where(.romeo-pet:is([data-state="walk"], [data-state="rest"], [data-state="sniff"]):not([data-pivot="true"]) .romeo-awake,
+       .romeo-pet[data-state="beg"] .romeo-upright) .romeo-eye { animation: romeo-blink 6.4s infinite; }
+.romeo-pet[data-state="sleep"] .romeo-asleep .romeo-nap-body,
+.romeo-pet[data-state="flop"] .romeo-flopped .romeo-nap-body { transform-origin: 60px 81px; animation: romeo-breathe 4.2s ease-in-out infinite; }
+.romeo-pet[data-state="sleep"]:not([data-act="dream"]) .romeo-zzz { color: var(--text-muted, #999); animation: romeo-dream 4.2s ease-in-out infinite; }
 @keyframes romeo-wag { from { transform: rotate(-7deg); } to { transform: rotate(9deg); } }
 @keyframes romeo-blink { 0%, 44%, 48%, 100% { transform: scaleY(1); } 46% { transform: scaleY(.12); } }
 @keyframes romeo-breathe { 50% { transform: scaleY(1.025); } }
@@ -184,6 +188,7 @@
 .romeo-pet[data-pivot="true"] .romeo-upright { opacity: 1; }
 .romeo-pet[data-pivot="true"] .romeo-front-head { transition: none; transform: translateX(var(--look)) rotate(var(--tilt)); }
 .romeo-pet[data-pivot="true"] .romeo-upright-chest { transition: none; transform: translateX(calc(var(--look) * .38)); }
+.romeo-layer[data-editing="true"] * { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .romeo-layer * { animation: none !important; transition: none !important; }
   .romeo-pet[data-state="walk"] :is(.romeo-awake, .romeo-head, .romeo-tag) { transform: none; }

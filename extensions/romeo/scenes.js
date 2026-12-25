@@ -239,9 +239,6 @@ export function createScenes(random = Math.random) {
     start,
     activity,
     sample,
-    get ambient() {
-      return scene?.kind === 'encounter' || scene?.kind === 'dream';
-    },
     cancel: () => {
       scene = null;
     },

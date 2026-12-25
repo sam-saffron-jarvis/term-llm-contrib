@@ -16,7 +16,7 @@ Review the files, rescan after CLI installation, enable **Romeo** and reload. Al
 
 - **Double-tap empty space on the ledge** to throw a ball there, or focus the ledge and press **Enter** or **Space**. He saves his gallop and trot for fetch. He usually gives it back.
 - Pat his head or back, rub his tummy, or try three nose pokes in quick succession. Keyboard activation is always friendly. Try a second pat while he's enjoying the first.
-- He notices typing, walks while you work and eventually curls up. Give him a few uninterrupted minutes to dream or spot a visitor. Come back to the same tab after an hour away for a welcome.
+- He sits still while you type, even during a reply. Two seconds after your last edit he can wander again. Leave him to dream, spot a visitor or welcome you after an hour away.
 - On hosts with `ui.onActivityChanged`, he offers a paw when you’re needed and sniffs when offline. A completed run earns a newspaper; a failed one gets droopy ears. These are gestures, not authoritative status indicators.
 
 On older hosts (tested with v0.9.167) he infers work from the composer controls and never guesses its outcome. Positioning and typing detection still depend on the Web composer markup; see `host.js` and `style.css`. Use HTTP(S) and a modern browser with SVG, modules, `ResizeObserver` and CSS `:has()`.

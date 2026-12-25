@@ -100,13 +100,12 @@ export function activate(ui) {
   let greetingCount = 0,
     greetingPose = 'sit',
     greetingHat = 'none';
-  let typingUntil = 0,
-    typingStarted = -Infinity,
-    lastTyping = -Infinity;
-  let pendingTypingAt = null;
+  // The first edit parks the dog once. Further input only moves a deadline.
+  let lastEdit = -Infinity,
+    quietUntil = 0,
+    nextWake = Infinity;
   let phase = 'idle',
-    hiddenAt = document.hidden ? Date.now() : null,
-    awake = true;
+    hiddenAt = document.hidden ? Date.now() : null;
   const scenes = createScenes();
   const fetchRail = installFetch(ui.mount, reduced, play, signal);
   const bedtime = createBedtimeRoutine();
@@ -119,19 +118,19 @@ export function activate(ui) {
     const available = ui.mount.clientWidth;
     const size = Math.min(smallScreen.matches ? 84 : 108, available - 12);
     const range = Math.max(0, available - size - 12);
-    if (size !== width || range !== limit) {
-      if (width) scenes.cancel();
-      width = size;
-      limit = range;
-      x = Math.max(0, Math.min(x, limit));
-      locomotion.rest();
-      ui.mount.style.setProperty('--romeo-size', `${Math.max(0, width)}px`);
-    }
+    if (size === width && range === limit) return;
+    if (width) scenes.cancel();
+    width = size;
+    limit = range;
+    x = Math.max(0, Math.min(x, limit));
+    locomotion.rest();
+    ui.mount.style.setProperty('--romeo-size', `${Math.max(0, width)}px`);
     set(ui.mount, 'small', String(width < 44));
     sync();
   }
   function play(aim) {
     if (reduced.matches || width < 44 || playBlocked()) return;
+    quietUntil = 0;
     const now = performance.now();
     wakeUntil = barkUntil = annoyedUntil = noseUntil = rubUntil = 0;
     scenes.start('fetch', now, track(), aim);
@@ -161,6 +160,7 @@ export function activate(ui) {
   const reaction = pet.querySelector('.romeo-reaction');
 
   function poke(event) {
+    quietUntil = 0;
     scenes.cancel();
     const now = performance.now();
     // Native SVG targets follow each pose and facing transform. Keyboard/AT
@@ -235,27 +235,17 @@ export function activate(ui) {
     if (disposed || document.hidden || width < 44 || !ui.mount.isConnected) return;
     // A tiny companion does not need a full-rate game renderer. One scheduled
     // frame maximum. Brief scenes use display timing; patrols cap at ~30 Hz.
-    if (now - lastPaint < (scenes.playing ? 15 : 32)) {
+    const editing = now < quietUntil;
+    if (!editing && now - lastPaint < (scenes.playing ? 15 : 32)) {
       frame = requestAnimationFrame(draw);
       return;
     }
     lastPaint = now;
-    // Consume at most one timestamp on the existing pet tick, never from input.
-    if (pendingTypingAt !== null) {
-      if (scenes.ambient) scenes.cancel();
-      const activityAt = pendingTypingAt;
-      pendingTypingAt = null;
-      if (activityAt >= typingUntil) {
-        typingStarted = activityAt;
-        if (['sleep', 'belly', 'flop', 'bedtime', 'yawn'].includes(pet.dataset.state)) {
-          bout = 'amble';
-          boutLeft = 2.4;
-          speed = 0;
-        }
-      }
-      typingUntil = activityAt + 8000;
-      lastTyping = activityAt;
+    if (editing) {
+      wakeUntil = annoyedUntil = barkUntil = rubUntil = noseUntil = turnUntil = 0;
+      lastRun = lastPoke = lastNose = -Infinity;
     }
+    set(ui.mount, 'editing', String(editing));
     const elapsed = Math.min((now - previous) / 1000, 0.25);
     const dt = Math.min(elapsed, 0.08);
     previous = now;
@@ -263,11 +253,6 @@ export function activate(ui) {
     const busy = phase === 'working' || phase === 'compacting';
     if (busy) lastBusy = now;
     const interacting = now < wakeUntil;
-    const typing = now < typingUntil;
-    const typingPhase = (now - typingStarted) % 9000;
-    const typingWander =
-      typing && now - lastTyping < 1800 && typingPhase >= 2400 && typingPhase < 5400;
-    const typingOnly = typing && !busy && !interacting;
     const age = now - strollStarted;
     const greetingLength = pokes === 2 || greetingPose === 'scritch' ? 2400 : 1600;
     const strolling = interacting && age >= greetingLength && age < 10800;
@@ -278,27 +263,21 @@ export function activate(ui) {
     else if (now < noseUntil) mood = 'nose';
     else if (now < rubUntil) mood = 'delighted';
     else if (greeting) mood = 'alert';
-    const wantsMotion = mood === 'calm' && (interacting ? strolling : busy || typingWander);
+    const wantsMotion = !editing && mood === 'calm' && (interacting ? strolling : busy);
     const focused = pet.matches(':focus-visible');
     const held = now < turnUntil || focused;
-    if (typingOnly) {
-      bout = 'amble';
-      boutLeft = 2.4;
-    }
-    if (wantsMotion && !typingOnly && !held && !scenes.playing && !reduced.matches) {
+    if (wantsMotion && !held && !scenes.playing && !reduced.matches) {
       boutLeft -= elapsed;
       if (boutLeft <= 0) nextBout();
     }
+    const settlingAt = Math.max(lastBusy + 2200, wakeUntil, lastEdit + 8000);
     let state;
     if (mood === 'annoyed' || mood === 'bark' || mood === 'nose') state = nosePose;
     else if (mood === 'delighted') state = 'belly';
     else if (greeting && pokes < 3) state = pokes === 2 ? 'beg' : greetingPose;
     else if (wantsMotion) state = held ? 'rest' : bout === 'sniff' ? 'sniff' : 'walk';
-    else if (interacting || typing || now - lastBusy < 2200) state = 'sit';
-    else {
-      const settlingAt = Math.max(lastBusy + 2200, wakeUntil, typingUntil);
-      state = bedtime.poseAt(now, settlingAt, reduced.matches);
-    }
+    else if (now < settlingAt) state = 'sit';
+    else state = bedtime.poseAt(now, settlingAt, reduced.matches);
     if (!wantsMotion) {
       bout = 'amble';
       boutLeft = 1.8 + (x % 17) / 12;
@@ -306,7 +285,7 @@ export function activate(ui) {
     const pose = scenes.sample(now, track(), {
       asleep: state === 'sleep' && !busy,
       reduced: reduced.matches,
-      paused: focused || mood !== 'calm',
+      paused: editing || focused || mood !== 'calm',
     });
     const oldX = x;
     if (pose) {
@@ -315,7 +294,6 @@ export function activate(ui) {
       direction = pose.direction ?? direction;
       if (!['dream', 'peek'].includes(pose.act)) lastBusy = now;
     }
-    awake = state !== 'sleep' || scenes.playing;
     showProps(pose);
     set(pet, 'act', pose?.act || '');
     set(pet, 'held', String(!!pose?.held));
@@ -340,7 +318,7 @@ export function activate(ui) {
       const scale = width / 96;
       const distance = Math.max(0, direction > 0 ? limit - x : x);
       // Ease into a walk and slow down near the edge.
-      const cruising = (strolling || typingOnly ? 14 : 19) * scale;
+      const cruising = (strolling ? 14 : 19) * scale;
       const targetSpeed = Math.min(cruising, Math.sqrt(2 * 65 * scale * distance));
       const acceleration = (targetSpeed > speed ? 58 : 85) * scale;
       speed += Math.max(-acceleration * dt, Math.min(acceleration * dt, targetSpeed - speed));
@@ -375,10 +353,19 @@ export function activate(ui) {
       !pose && now - lastRun < 4200 && mood === 'calm' && ['walk', 'rest', 'sit'].includes(state);
     set(pet, 'panting', String(panting));
     set(pet, 'direction', direction < 0 ? 'left' : 'right');
-    const left = `${6 + x}px`;
-    if (pet.style.left !== left) pet.style.left = left;
-    if ((state === 'walk' || scenes.playing) && !reduced.matches && !focused)
+    const position = `translateX(${6 + x}px)`;
+    if (pet.style.transform !== position) pet.style.transform = position;
+    // Stationary poses wake only at a real state boundary, not on every tick.
+    nextWake = Infinity;
+    if (editing) return;
+    if ((state === 'walk' || scenes.playing) && !reduced.matches && !focused) {
       frame = requestAnimationFrame(draw);
+    } else if (interacting || mood !== 'calm' || (wantsMotion && !focused && !reduced.matches)) {
+      nextWake = now + 150; // short reactions, sniffing or an edge turn
+    } else if (!pose && !busy) {
+      nextWake = state === 'sit' ? settlingAt : Math.min(bedtime.nextChange, scenes.nextIdle);
+    }
+    if (panting) nextWake = Math.min(nextWake, lastRun + 4200);
   }
   function sync() {
     if (!frame && !disposed && !document.hidden) frame = requestAnimationFrame(draw);
@@ -389,8 +376,11 @@ export function activate(ui) {
     fetchRail.setBusy(playBlocked());
     const now = performance.now();
     scenes.activity(next, now, track());
-    if (document.hidden) scenes.cancel();
     lastBusy = now;
+    if (document.hidden || now < quietUntil) {
+      scenes.cancel();
+      return;
+    }
     sync();
   }
   function changeSession() {
@@ -401,13 +391,12 @@ export function activate(ui) {
     x = 18;
     direction = 1;
     lastBusy = performance.now();
-    wakeUntil = annoyedUntil = barkUntil = typingUntil = rubUntil = noseUntil = 0;
+    wakeUntil = annoyedUntil = barkUntil = quietUntil = rubUntil = noseUntil = 0;
     lastNose = -Infinity;
     nosePokes = 0;
     nosePose = 'rest';
     bedtime.reset();
-    typingStarted = lastTyping = -Infinity;
-    pendingTypingAt = null;
+    lastEdit = -Infinity;
     lastPoke = lastBark = strollStarted = -Infinity;
     pokes = 0;
     turnUntil = speed = 0;
@@ -424,14 +413,21 @@ export function activate(ui) {
     changePhase,
     resize,
     typing() {
-      pendingTypingAt = performance.now();
+      lastEdit = performance.now();
+      // The deadline can expire while a hidden tab's timer is suspended.
+      if (lastEdit >= quietUntil) sync();
+      quietUntil = lastEdit + 2000;
     },
   });
   const timer = setInterval(() => {
     if (document.hidden) return;
     host.attach();
-    if (width >= 44 && (awake || pendingTypingAt !== null || performance.now() >= scenes.nextIdle))
+    const now = performance.now();
+    if (width < 44 || now < quietUntil) return;
+    if (quietUntil || now >= nextWake) {
+      quietUntil = 0;
       sync();
+    }
   }, 200);
   function resetScenes() {
     scenes.reset();
@@ -470,6 +466,7 @@ export function activate(ui) {
     ui.mount.replaceChildren();
     ui.mount.classList.remove('romeo-layer');
     ui.mount.style.removeProperty('--romeo-size');
+    delete ui.mount.dataset.editing;
     delete ui.mount.dataset.small;
     if (mountParent?.isConnected) {
       mountParent.insertBefore(ui.mount, mountNext?.parentNode === mountParent ? mountNext : null);

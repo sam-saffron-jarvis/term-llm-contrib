@@ -3,7 +3,13 @@
 export function watchHost(ui, { changeSession, changePhase, resize, typing }) {
   let box, controls, id;
   const legacy = typeof ui.onActivityChanged !== 'function';
-  const bounds = new ResizeObserver(resize);
+  // The textarea grows vertically on wrap; only the ledge width matters.
+  let lastWidth;
+  const bounds = new ResizeObserver(([entry]) => {
+    if (entry.contentRect.width === lastWidth) return;
+    lastWidth = entry.contentRect.width;
+    resize();
+  });
   function readControls() {
     const busy = controls?.querySelector('#stopBtn.visible, #sendBtn.loading, #sendBtn.steer');
     changePhase(busy ? 'working' : 'idle');
@@ -15,6 +21,7 @@ export function watchHost(ui, { changeSession, changePhase, resize, typing }) {
     const next = ui.root.querySelector('.composer .composer-box');
     if (next !== box) {
       bounds.disconnect();
+      lastWidth = undefined;
       observer.disconnect();
       controls = null;
       box = next;

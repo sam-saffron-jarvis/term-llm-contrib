@@ -21,6 +21,10 @@ if (modern) ui.onActivityChanged = fn => {
   select(id);
   return () => {};
 };
+// This fixture schedules no other animation frames during the typing checks.
+const raf = window.requestAnimationFrame.bind(window);
+window.framesRequested = 0;
+window.requestAnimationFrame = cb => { window.framesRequested++; return raf(cb); };
 window.cleanup = activate(ui);
 window.dog = document.querySelector('.romeo-pet');
 window.writes = 0;
@@ -59,7 +63,11 @@ def exercise(browser, mobile):
     assert pet.is_visible()
     assert page.locator('.romeo-options, .romeo-panel, .romeo-layer input').count() == 0
     assert pet.bounding_box()['width'] == (84 if mobile else 108)
-    page.clock.fast_forward(5100)
+    assert ev('mount.getAnimations({subtree:true}).length') == 0
+    ev('framesRequested = 0')
+    tick(650)
+    assert ev('framesRequested') == 0
+    page.clock.fast_forward(4450)
     tick(250)
     assert ev('dog.dataset.state') == 'bedtime'
     page.clock.fast_forward(12650)
@@ -79,6 +87,9 @@ def exercise(browser, mobile):
     tick(350)
     assert ev('dog.dataset.act') == 'watch'
     assert page.locator('.romeo-visitor').is_visible()
+    tick(2450)
+    assert ev('dog.dataset.act') == 'stalk'
+    assert ev("dog.querySelector('.romeo-head').style.transform") == ''
     field = page.locator('#promptInput')
     field.fill('unchanged draft')
     tick(320)
@@ -144,6 +155,44 @@ def exercise(browser, mobile):
         assert ev('dog.dataset.act') == act, (act, ev('dog.dataset.act'))
         if phase == 'compacting':
             assert ev('dog.dataset.state') == 'walk'
+    # Keep editing through the old typing-wander window, even during a reply.
+    ev("select('b', 'working')")
+    tick(1100)
+    assert ev('dog.dataset.state') == 'walk'
+    field.press('x')
+    tick(100)
+    assert ev('dog.dataset.state') == 'sit'
+    assert ev('mount.getAnimations({subtree:true}).length') == 0
+    ev('writes = framesRequested = 0')
+    for i in range(12):
+        field.press('y')
+        if i == 4:
+            ev("promptInput.style.height='84px'; select('b', 'compacting')")
+        if i == 8:
+            ev("select('b', 'working')")
+        tick(500)
+    assert ev('[writes, framesRequested, mount.getAnimations({subtree:true}).length]') == [0, 0, 0]
+    assert ev('document.activeElement.id') == 'promptInput'
+    assert field.input_value() == 'unchanged draftx' + 'y' * 12
+    tick(1400)
+    assert ev('dog.dataset.state') == 'sit'
+    tick(400)
+    assert ev('dog.dataset.state') == 'walk'
+    field.fill('unchanged draft')
+    tick(100)
+    ev("select('b', 'completed')")
+    tick(2450)
+    assert not ev('dog.dataset.act')  # No stale paper delivery.
+    # Coming back before the first timer tick must not suppress the next edit.
+    field.press('z')
+    tick(100)
+    ev('hide(true)')
+    page.clock.fast_forward(3500)
+    ev('hide(false)')
+    tick(50)
+    field.fill('unchanged draft')
+    tick(80)
+    assert ev('mount.dataset.editing') == 'true'
     ev("select('b'); hide(true)")
     page.clock.fast_forward(30000)
     ev('hide(false)')
@@ -163,7 +212,7 @@ def exercise(browser, mobile):
     page.locator('.romeo-rail').wait_for(state='hidden', timeout=2000)
     ev("select('a', 'working')")
     tick(1500)
-    assert ev('dog.style.left') == '24px'
+    assert ev('dog.style.transform') == 'translateX(24px)'
     assert ev('dog.getAnimations({subtree:true}).length') == 0
     ev('cleanup()')
     assert page.locator('.romeo-layer').count() == 0
@@ -178,7 +227,7 @@ def exercise(browser, mobile):
     ev('''() => {
       window.patrol = [];
       const sample = () => {
-        patrol.push([dog.dataset.state, dog.dataset.rig, parseFloat(dog.style.left), performance.now()]);
+        patrol.push([dog.dataset.state, dog.dataset.rig, dog.getBoundingClientRect().left, performance.now()]);
         if (patrol.length < 600) requestAnimationFrame(sample);
       };
       sample();
@@ -189,6 +238,22 @@ def exercise(browser, mobile):
     assert all(not row[1] for row in patrol)
     for a, b in zip(patrol, patrol[10:]):
         assert abs(b[2]-a[2]) <= box['width'] * .2 * (b[3]-a[3]+40) / 1000
+    # Older hosts infer busy from the send button. A new edit should park
+    # even an explicit fetch and leave neither a live rig nor a stranded ball.
+    fetch.press('Space')
+    tick(600)
+    assert ev('dog.dataset.act') == 'chase'
+    field.fill('legacy draft')
+    tick(100)
+    assert ev('dog.dataset.state') == 'sit'
+    assert not ev('dog.dataset.rig') and not page.locator('.romeo-ball').is_visible()
+    ev('writes = framesRequested = 0')
+    for _ in range(6):
+        field.press('x')
+        tick(500)
+    assert ev('[writes, framesRequested, mount.getAnimations({subtree:true}).length]') == [0, 0, 0]
+    tick(1800)
+    assert ev('dog.dataset.state') == 'walk' and not ev('dog.dataset.act')
     ev("sendBtn.className = ''")
     tick(300)
     assert ev('dog.dataset.state') == 'sit' and not ev('dog.dataset.act')
