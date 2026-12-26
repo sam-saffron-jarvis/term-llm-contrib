@@ -1,0 +1,14 @@
+{
+  "name": "term-jobs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "preact": "11.3.0",
+    "esbuild": "0.28.2",
+    "prettier": "3.9.10"
+  }
+}

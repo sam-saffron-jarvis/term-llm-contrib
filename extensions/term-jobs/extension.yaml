@@ -1,0 +1,5 @@
+format_version: 1
+title: Jobs
+description: Inspect jobs, pause or resume recurring schedules, and queue an extra run on supported hosts.
+js: dist/main.js
+css: dist/host.css
