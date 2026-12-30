@@ -1,0 +1,6 @@
+title: Simple Models
+description: Up to five runtime presets, with native effort and speed controls. Open the model chip to configure shortcuts across devices.
+format_version: 1
+css: dist/host.css
+js: dist/main.js
+database: true
