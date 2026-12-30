@@ -416,6 +416,10 @@ dialog.tb-dialog {
 #appMain:has(> .tb-nav) #messages > .transcript-jump-banner {
   display: none;
 }
+/* Keep the core button as a fallback whenever Bookends itself is hidden. */
+#appMain:has(> .tb-nav:not([hidden])) > #chatScroll > .scroll-to-bottom {
+  display: none;
+}
 .tb-wide .tb-number {
   font-size: 0.69rem;
   font-variant-numeric: tabular-nums;
