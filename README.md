@@ -29,19 +29,21 @@ lists the install sources. To print them from this checkout:
 jq -r '.extensions[] | [.title, .source] | @tsv' extensions/catalog.json
 ```
 
-For new installs and ongoing updates to Markdown viewer, Sidebar inbox and
-Subscription usage, install from the standalone repositories linked above:
+Markdown viewer, Sidebar inbox and Subscription usage are maintained only in
+[their standalone repositories](#browse-contributions). If you installed one
+from `term-llm-contrib`, your local copy still works, but `update` can't
+follow the move. Run `term-llm extensions list` to check your install source.
+
+To switch, remove the old extension and install it from its new source. For
+example:
 
 ```sh
+term-llm extensions remove md-viewer
 term-llm extensions install keegangeorge/term-llm-md-viewer
 ```
 
-The copies of these three extensions here are compatibility snapshots. They
-are not synced with the standalone repositories. Existing installs do not
-migrate automatically: `term-llm extensions update <id>` follows the original
-source. To switch sources under the same ID, remove the old extension first,
-then install from the standalone repository. Install and update companion
-widgets separately.
+Re-enable it in **Settings → Extensions**. Install and update companion widgets
+separately. If you already installed from `keegangeorge/`, no change is needed.
 
 ## Contribute
 

@@ -50,11 +50,11 @@ class CatalogTests(unittest.TestCase):
             with self.subTest(source=source), self.assertRaises(ValueError):
                 parse(catalog(dict(ENTRY, source=source)))
 
-    def test_standalone_sources_and_legacy_copies(self):
+    def test_standalone_sources_have_no_bundled_copies(self):
         sources = {e['id']: e['source'] for e in parse(CATALOG.read_bytes())}
         for name in ['md-viewer', 'sidebar-inbox', 'subscription-usage']:
             self.assertEqual(sources[name], f'keegangeorge/term-llm-{name}')
-            self.assertTrue(Path('extensions', name, 'extension.yaml').is_file())
+            self.assertFalse(Path('extensions', name).exists())
 
     def test_bundled(self):
         for name in ['missing', 'term-simple-models']:
