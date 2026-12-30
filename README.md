@@ -15,6 +15,7 @@ Check each README for maturity, requirements and setup.
 | [Markdown viewer](extensions/md-viewer/) | Web extension | Open Markdown files alongside the chat that linked them. |
 | [Romeo](extensions/romeo/) | Web extension | A little Jack Russell who fetches, dreams and keeps you company above the composer. |
 | [Sidebar inbox](extensions/sidebar-inbox/) | Web extension | Group threads by activity, park them until later or archive them when a PR merges. |
+| [Simple Models](extensions/term-simple-models/) | Web extension | Switch between up to five named model presets shared across devices. Experimental. |
 | [Skills](extensions/term-skills/) | Web extension | Edit `SKILL.md` and its files from the sidebar, preview arguments, and review AI drafts before saving. |
 | [Subscription usage](extensions/subscription-usage/) | Web extension | See Codex, Claude and Gemini plan limits and reset times in the sidebar. |
 | [Stream Deck](streamdeck/) | OpenDeck plugin for Linux | Shows term-llm Hub activity on a Stream Deck. Try it without hardware with `make -C streamdeck preview`. |

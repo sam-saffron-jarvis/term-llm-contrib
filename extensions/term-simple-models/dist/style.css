@@ -1,0 +1,670 @@
+/* term-simple-models UI styles
+ * Scoped to .tsm-root in the public runtime picker slot.
+ * Uses native term-llm CSS variables exclusively (no hardcoded theme palette).
+ */
+
+.tsm-root,
+.tsm-root *,
+.tsm-root *::before,
+.tsm-root *::after {
+  box-sizing: border-box;
+}
+
+.tsm-root {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  color: var(--text);
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+.tsm-view {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.tsm-icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tsm-root button,
+.tsm-root input {
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+}
+
+.tsm-root button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 44px;
+  padding: 0 0.65rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text);
+  font-weight: 550;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    opacity 0.16s ease;
+}
+
+.tsm-root button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.tsm-root button:hover:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.tsm-root button:focus-visible,
+.tsm-root input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Footer edit (sliders) icon button */
+.tsm-edit-btn {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: var(--radius-full);
+  color: var(--text-muted);
+  justify-self: end;
+}
+
+.tsm-edit-btn .tsm-icon {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+/* Banners (error / notice / raised speed) */
+.tsm-banner {
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: 0.78rem;
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+}
+
+.tsm-banner-error {
+  border-color: var(--state-error-border);
+  background: var(--state-error-bg);
+  color: var(--error-text, var(--danger));
+}
+
+.tsm-banner-notice {
+  border-color: var(--border-strong);
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.tsm-banner-warn {
+  border-color: var(--state-active-border);
+  background: var(--state-active-bg);
+  color: var(--accent-amber);
+}
+
+.tsm-empty {
+  display: grid;
+  justify-items: start;
+  gap: 0.45rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.tsm-empty-text {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.tsm-empty-add {
+  padding: 0 0.75rem;
+}
+
+/* Segmented controls */
+.tsm-rail {
+  --rail-pad: 3px;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr));
+  padding: var(--rail-pad);
+  border-radius: var(--radius-lg);
+  background: var(--surface-3);
+  isolation: isolate;
+}
+
+.tsm-rail:not(.tsm-rail-grid)::before {
+  content: '';
+  position: absolute;
+  top: var(--rail-pad);
+  left: var(--rail-pad);
+  width: calc((100% - (var(--rail-pad) * 2)) / var(--n, 1));
+  height: calc(100% - (var(--rail-pad) * 2));
+  border-radius: calc(var(--radius-lg) - var(--rail-pad));
+  background: var(--segment-thumb-bg);
+  box-shadow:
+    inset 0 0 0 1px var(--border),
+    var(--shadow-soft);
+  transform: translateX(calc(var(--pos, 0) * 100%));
+  transition: transform 0.22s cubic-bezier(0.23, 0.79, 0.28, 1);
+  z-index: -1;
+}
+
+.tsm-rail.tsm-rail-empty::before {
+  display: none;
+}
+
+.tsm-rail button {
+  min-height: 44px;
+  padding: 0 0.25rem;
+  border-radius: calc(var(--radius-lg) - var(--rail-pad));
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 550;
+  gap: 0.3rem;
+}
+
+.tsm-rail button:hover:not(:disabled) {
+  background: transparent;
+  color: var(--text);
+}
+
+.tsm-rail button[aria-checked='true'] {
+  color: var(--accent);
+  font-weight: 660;
+}
+
+.tsm-rail button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Multi-row segmented grid for 6–8+ efforts (or 5+ speeds) */
+.tsm-rail-grid {
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+  gap: 3px;
+}
+
+.tsm-rail-grid button[aria-checked='true'] {
+  background: var(--segment-thumb-bg);
+  box-shadow:
+    inset 0 0 0 1px var(--border),
+    var(--shadow-soft);
+}
+
+.tsm-rail-grid button:hover:not(:disabled):not([aria-checked='true']) {
+  background: var(--surface-2);
+}
+
+.tsm-choice-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Equal-width shortcuts until the actual labels need more room. */
+.tsm-models {
+  min-width: 0;
+}
+.tsm-models .tsm-preset-item,
+.tsm-measure {
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.tsm-models .tsm-preset-item {
+  padding: 0;
+  min-width: 0;
+}
+.tsm-measure-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+.tsm-measure {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  width: max-content;
+  font-weight: 660;
+  white-space: nowrap;
+}
+.tsm-measure span::before {
+  content: attr(data-label);
+}
+.tsm-measure span {
+  padding-inline: 6px;
+  min-width: 44px;
+}
+.tsm-preset-meta,
+.tsm-preset-check {
+  display: none;
+}
+.tsm-route {
+  overflow-wrap: anywhere;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin: -0.25rem 0.1rem 0;
+}
+.tsm-current-row {
+  color: var(--text-muted);
+}
+.tsm-stacked {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+}
+.tsm-stacked::before,
+.tsm-stacked + .tsm-route:not(.tsm-current-row) {
+  display: none;
+}
+.tsm-stacked .tsm-preset-item {
+  justify-content: flex-start;
+  padding: 5px 10px;
+  gap: 8px;
+  text-align: left;
+  font-weight: 520;
+}
+.tsm-stacked .tsm-preset-item[aria-checked='true'] {
+  background: var(--segment-thumb-bg);
+  box-shadow:
+    inset 0 0 0 1px var(--border),
+    var(--shadow-soft);
+  font-weight: 660;
+}
+.tsm-stacked .tsm-preset-name {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  min-width: 0;
+}
+.tsm-stacked .tsm-preset-meta {
+  display: block;
+  margin-left: auto;
+  max-width: 52%;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 430;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: right;
+}
+.tsm-stacked .tsm-preset-check {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  stroke-width: 2.2;
+}
+.tsm-stacked .tsm-preset-name + .tsm-preset-check {
+  margin-left: auto;
+}
+.tsm-stacked [aria-checked='false'] .tsm-preset-check {
+  visibility: hidden;
+}
+.tsm-unavailable {
+  opacity: 0.5;
+}
+
+/* Effort & Speed sections */
+.tsm-part {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.tsm-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.tsm-section-title {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tsm-badge {
+  color: var(--accent-amber);
+  font-size: 0.72rem;
+  font-weight: 540;
+  white-space: nowrap;
+}
+
+.tsm-speed-icon {
+  width: 0.85rem;
+  height: 0.85rem;
+  stroke-width: 2;
+}
+
+/* Footer bars & button variants */
+.tsm-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--border);
+}
+
+.tsm-btn-quiet {
+  color: var(--text-muted);
+  font-size: 0.81rem;
+  padding: 0 0.55rem;
+}
+
+.tsm-btn-quiet:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.tsm-btn-action {
+  color: var(--accent);
+  background: var(--surface-2);
+  font-size: 0.82rem;
+}
+
+.tsm-btn-action:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+
+.tsm-btn-primary {
+  background: var(--accent);
+  color: var(--btn-accent-text, var(--bg));
+  padding: 0 1rem;
+  font-weight: 620;
+}
+
+.tsm-btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover, var(--accent));
+  color: var(--btn-accent-text, var(--bg));
+}
+
+.tsm-btn-danger {
+  color: var(--danger);
+}
+
+.tsm-btn-danger:hover:not(:disabled) {
+  background: var(--state-error-bg);
+  color: var(--danger);
+}
+
+.tsm-btn-inline {
+  flex: none;
+  min-height: 44px;
+  padding: 0 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 580;
+  color: var(--accent);
+}
+
+/* Settings / Editor view */
+.tsm-settings-head {
+  align-items: center;
+}
+
+.tsm-settings-title {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.tsm-settings-count {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+}
+
+.tsm-edit-list {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.tsm-empty-inline {
+  margin: 0;
+  padding: 0.45rem 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.tsm-edit-item {
+  display: grid;
+  gap: 0.15rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.tsm-edit-item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.tsm-edit-top {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.tsm-input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 0.65rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.875rem;
+}
+
+.tsm-input::placeholder {
+  color: var(--text-muted);
+}
+
+.tsm-input:disabled {
+  opacity: 0.55;
+}
+
+.tsm-edit-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0;
+}
+
+.tsm-icon-btn {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--text-muted);
+}
+
+.tsm-edit-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  min-width: 0;
+  padding-left: 0.15rem;
+}
+
+.tsm-edit-summary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+}
+
+.tsm-text-warn {
+  color: var(--accent-amber);
+}
+
+.tsm-chip-tag {
+  flex: none;
+  padding: 0.15rem 0.45rem;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.tsm-add-section {
+  display: grid;
+  justify-items: start;
+  gap: 0.35rem;
+}
+
+.tsm-add-btn {
+  padding: 0 0.75rem;
+}
+
+.tsm-help {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* Switch toggles in settings */
+.tsm-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.45rem;
+}
+
+.tsm-root .tsm-toggle {
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.375rem;
+  min-height: 52px;
+  min-width: 0;
+  padding: 0.25rem 0;
+  font-size: 0.8rem;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.tsm-toggle:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.tsm-switch {
+  position: relative;
+  flex: none;
+  width: 2.15rem;
+  height: 1.25rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.tsm-switch::after {
+  content: '';
+  position: absolute;
+  top: 0.125rem;
+  left: 0.125rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transition:
+    transform 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.tsm-toggle[aria-checked='true'] .tsm-switch {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.tsm-toggle[aria-checked='true'] .tsm-switch::after {
+  transform: translateX(0.9rem);
+  background: var(--btn-accent-text, var(--bg));
+}
+
+/* Responsive adjustments */
+@media (width <= 540px), (pointer: coarse) {
+  .tsm-input {
+    font-size: 16px;
+  }
+}
+
+@media (width <= 360px) {
+  .tsm-rail button {
+    font-size: 0.74rem;
+  }
+
+  .tsm-speed-icon {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tsm-root *,
+  .tsm-root *::before,
+  .tsm-root *::after {
+    transition: none !important;
+  }
+}
+
+.tsm-root.tsm-applying {
+  pointer-events: none;
+  opacity: 0.7;
+}
+.tsm-root .tsm-settings-bar {
+  position: sticky;
+  bottom: 0;
+  background: var(--surface-2);
+  z-index: 2;
+}
+@media (width >= 350px) {
+  .tsm-effort.tsm-rail-grid:has(> :nth-child(6):last-child) {
+    grid-template-columns: 1fr 0.8fr 1.35fr 0.85fr 1fr 0.85fr;
+    gap: 0;
+  }
+  .tsm-effort.tsm-rail-grid button {
+    padding-inline: 1px;
+  }
+}
