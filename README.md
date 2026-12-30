@@ -13,6 +13,7 @@ Check each README for maturity, requirements and setup.
 | [Conversation cost](extensions/term-cost/) | Web extension | See chat costs by agent. |
 | [Jobs](extensions/term-jobs/) | Web extension | Inspect scheduled runs, compare output and control recurring jobs. |
 | [Romeo](extensions/romeo/) | Web extension | A little Jack Russell who fetches, dreams and keeps you company above the composer. |
+| [Simple Models](extensions/term-simple-models/) | Web extension | Switch between up to five named model presets shared across devices. Experimental. |
 | [Skills](extensions/term-skills/) | Web extension | Edit `SKILL.md` and its files from the sidebar, preview arguments, and review AI drafts before saving. |
 | [Stream Deck](streamdeck/) | OpenDeck plugin for Linux | Shows term-llm Hub activity on a Stream Deck. Try it without hardware with `make -C streamdeck preview`. |
 
