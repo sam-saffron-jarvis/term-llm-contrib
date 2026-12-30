@@ -4,17 +4,17 @@ A compact alternative to the term-llm Web runtime picker. Save up to five named 
 
 ![Simple Models with five example shortcuts](picker.png)
 
-**Experimental. Tested with v0.9.170.** This version uses a compatibility adapter for the native runtime dialog. It depends on private markup, not a stable public runtime API. Recheck with each Web upgrade before distributing. Do not enable alongside another runtime picker replacement.
+Requires term-llm Web with [`ui.runtime` (#1608)](https://github.com/term-llm/term-llm/pull/1608) and `ui.db`. On older hosts without the picker API the native controls remain in place.
 
 ## Install and use
 
 Copy `extension.yaml`, `database/` and `dist/` into `~/.config/term-llm/extensions/term-simple-models/`. Review the SQL and run `term-llm extensions approve-db term-simple-models`. In Settings → Extensions rescan, enable Simple Models and save. No build or external requests. The source package starts empty. A local installation can provide initial shortcuts in `dist/defaults.js`.
 
-Open the header model chip. Choose **Full picker**, select an explicit provider and model, set effort and speed, then return to **Simple picker**. Use the sliders to add the current combination, replace one, rename, reorder or remove it. Full picker lasts until you close the dialog. Disable the extension for the native picker everywhere. Native MCP controls remain available.
+Open the header model chip. Choose **Full picker**, select an explicit provider and model, set effort and speed, then close and reopen the model chip. Use the sliders button beside **Full picker** to add the current combination, replace one, rename, reorder or remove it. Full picker lasts until you close the dialog. Disable the extension for the native picker everywhere. Native MCP controls remain available.
 
-Opening the picker or a chat never applies a preset. **This chat** means the current controls don't exactly match a shortcut. Missing models aren't silently replaced. Only listed, same-provider presets can be used directly from an unlisted model, which you may not be able to reselect. Use the full picker for other changes. During a response only explicit effort changes are available in the simplified controls.
+Opening the picker or a chat never applies a preset. **This chat** means the current controls don't exactly match a shortcut. Missing models aren't silently replaced. Only same-provider presets can be attempted directly from an unlisted model, which you may not be able to reselect. Use the full picker for other changes. During a response only explicit effort changes are available in the simplified controls.
 
-The native app owns switching, handovers and remembered choices. Speed can carry over between chats. Auto effort may retain the previous effort. Faster tiers may consume more quota. A provider switch waits for discovery and checks the chosen values; on failure it attempts to restore the prior selection and shows the full picker. Check the runtime before sending if restoration fails. This is not a transactional API.
+The host owns the dialog, MCP row, provider discovery and runtime changes. The extension uses `ui.runtime.current()` and `onChange()` to render the selection. Clicking a shortcut submits one `set({provider, model, effort, speed})` call. If a model is unavailable the host rejects the selection without a partial switch. Closing the dialog does not cancel a pending selection. Handover happens on send. During a run, a successful effort change is queued, not confirmation it has already applied. Speed can carry across chats and faster tiers may consume more quota.
 
 ## Storage and removal
 
@@ -24,4 +24,4 @@ Reinstalling reuses the database. To uninstall, disable, save and remove the loc
 
 ## Tests
 
-With `term-llm`, system Chromium, util-linux `script` and Python Playwright installed, run `python test/browser.py`. A temporary loopback debug host uses synthetic catalogs and chats. The test checks import, live updates across two browsers, stale edits and clean-browser persistence. It intercepts outgoing responses before inference, checks runtime fields and exercises mobile layouts, active runs, slow discovery, temporary switching and rollback.
+With `term-llm`, system Chromium, util-linux `script` and Python Playwright installed, run `python test/browser.py`. A temporary loopback debug host uses synthetic catalogs and chats. The test checks import, live updates across two browsers, stale edits and clean-browser persistence. It intercepts outgoing responses before inference, checks runtime fields and exercises mobile layouts, active runs, slow discovery, temporary access to native controls and rejected selections.

@@ -10,7 +10,6 @@ const ICON_PATHS = Object.freeze({
   up: 'M6 15l6-6 6 6',
   down: 'M6 9l6 6 6-6',
   arrow: 'M4 12h16m-6-6 6 6-6 6',
-  back: 'M20 12H4m6 6-6-6 6-6',
   trash:
     'M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3',
   standard: 'M8 5l7 7-7 7',
@@ -98,7 +97,6 @@ function normalizeState(raw) {
     speeds,
     locked: Boolean(raw?.locked),
     busy: Boolean(raw?.busy),
-    full: Boolean(raw?.full),
     error: String(raw?.error ?? '').trim(),
     notice: String(raw?.notice ?? '').trim(),
     match,
@@ -110,7 +108,7 @@ function configKey(item) {
   return `${item.provider}\0${item.model}\0${item.effort}\0${item.speed}`;
 }
 
-function sameConfig(a, b) {
+export function sameConfig(a, b) {
   return (
     a.provider === b.provider && a.model === b.model && a.effort === b.effort && a.speed === b.speed
   );
@@ -436,28 +434,6 @@ export function disposePicker(root) {
   sessions.get(root)?.fit?.disconnect();
 }
 
-function renderFullView(root, state, act) {
-  const view = createEl('div', { className: 'tsm-view tsm-full-view' });
-
-  const backBtn = createEl(
-    'button',
-    {
-      type: 'button',
-      className: 'tsm-btn tsm-btn-quiet tsm-simple-return',
-      disabled: state.busy,
-      dataset: { tsmFocus: 'full-return' },
-      onClick: () => {
-        if (state.busy) return;
-        act('full', false);
-      },
-    },
-    [createIcon('back'), createEl('span', { text: 'Simple picker' })],
-  );
-
-  view.append(backBtn, ...renderBanners(state.error, state.notice));
-  return view;
-}
-
 function enterEditing(root, session, stageCurrent = false) {
   const state = session.state;
   const act = session.act;
@@ -518,7 +494,6 @@ function renderSimpleView(root, session) {
     },
     createIcon('sliders'),
   );
-  view.appendChild(editBtn);
 
   const banners = renderBanners(state.error, state.notice);
   if (banners.length) view.append(...banners);
@@ -780,6 +755,7 @@ function renderSimpleView(root, session) {
       [createEl('span', { text: 'Full picker' }), createIcon('arrow')],
     ),
   ]);
+  footer.appendChild(editBtn);
   view.appendChild(footer);
 
   return { view, animations };
@@ -1201,12 +1177,7 @@ function renderCurrent(root, session) {
   let node;
   let animations = [];
 
-  if (state.full) {
-    session.editing = false;
-    session.draft = null;
-    session.localError = '';
-    node = renderFullView(root, state, act);
-  } else if (session.editing && session.draft) {
+  if (session.editing && session.draft) {
     node = renderSettingsView(root, session);
   } else {
     const result = renderSimpleView(root, session);

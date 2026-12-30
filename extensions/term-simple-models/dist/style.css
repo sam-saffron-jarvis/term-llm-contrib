@@ -1,5 +1,5 @@
 /* term-simple-models UI styles
- * Scoped to .tsm-root inside dialog.chip-popover-runtime.
+ * Scoped to .tsm-root in the public runtime picker slot.
  * Uses native term-llm CSS variables exclusively (no hardcoded theme palette).
  */
 
@@ -23,13 +23,6 @@
   display: grid;
   gap: 0.65rem;
   min-width: 0;
-}
-
-.tsm-full-view {
-  gap: 0.5rem;
-  margin-bottom: 0.55rem;
-  padding-bottom: 0.45rem;
-  border-bottom: 1px solid var(--border);
 }
 
 .tsm-icon {
@@ -86,7 +79,7 @@
   outline-offset: 2px;
 }
 
-/* Header edit (sliders) icon button */
+/* Footer edit (sliders) icon button */
 .tsm-edit-btn {
   width: 44px;
   min-width: 44px;
@@ -100,17 +93,6 @@
 .tsm-edit-btn .tsm-icon {
   width: 1.05rem;
   height: 1.05rem;
-}
-
-.chip-popover-runtime .tsm-edit-btn {
-  position: absolute;
-  top: 0.125rem;
-  right: 2.625rem;
-  z-index: var(--z-local-control, 2);
-}
-
-.chip-popover-runtime:has(.tsm-edit-btn) .runtime-popover-heading {
-  padding-right: 2.85rem;
 }
 
 /* Banners (error / notice / raised speed) */
@@ -446,11 +428,6 @@
   color: var(--accent);
 }
 
-.tsm-simple-return {
-  justify-self: start;
-  margin-left: -0.35rem;
-}
-
 /* Settings / Editor view */
 .tsm-settings-head {
   align-items: center;
@@ -648,17 +625,6 @@
 }
 
 /* Responsive adjustments */
-@media (width <= 540px) {
-  .chip-popover-runtime .tsm-edit-btn {
-    top: 0.5rem;
-    right: calc(0.55rem + 44px + 0.25rem);
-  }
-
-  .chip-popover-runtime:has(.tsm-edit-btn) .runtime-popover-heading {
-    padding-right: 3.1rem;
-  }
-}
-
 @media (width <= 540px), (pointer: coarse) {
   .tsm-input {
     font-size: 16px;
@@ -680,5 +646,25 @@
   .tsm-root *::before,
   .tsm-root *::after {
     transition: none !important;
+  }
+}
+
+.tsm-root.tsm-applying {
+  pointer-events: none;
+  opacity: 0.7;
+}
+.tsm-root .tsm-settings-bar {
+  position: sticky;
+  bottom: 0;
+  background: var(--surface-2);
+  z-index: 2;
+}
+@media (width >= 350px) {
+  .tsm-effort.tsm-rail-grid:has(> :nth-child(6):last-child) {
+    grid-template-columns: 1fr 0.8fr 1.35fr 0.85fr 1fr 0.85fr;
+    gap: 0;
+  }
+  .tsm-effort.tsm-rail-grid button {
+    padding-inline: 1px;
   }
 }

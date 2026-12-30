@@ -38,6 +38,14 @@ def host(seed=True):
         ext.mkdir(parents=True)
         shutil.copytree(SRC / "dist", ext / "dist")
         shutil.copy(SRC / "extension.yaml", ext)
+        # Observe the same public snapshot without opening native controls.
+        (ext / "dist/fixture.js").write_text(
+            "import {activate as start} from './main.js';export function activate(ui){window.readRuntime=ui.runtime.current;start(ui)}"
+        )
+        manifest = ext / "extension.yaml"
+        manifest.write_text(
+            manifest.read_text().replace("dist/main.js", "dist/fixture.js")
+        )
         shutil.copytree(SRC / "database", ext / "database")
         (cfg / "config.yaml").write_text(
             "default_provider: debug\nproviders:\n  debug:\n    model: fast\n"
@@ -170,14 +178,14 @@ def launch(b, url, width, missing=False, legacy=None):
         )
     p.goto(url, wait_until="domcontentloaded")
     p.locator("[data-chip=model] button").first.click()
-    p.locator(".tsm-root").wait_for()
+    p.locator(".tsm-edit-btn").wait_for()
     p.wait_for_timeout(160)
     return p, ctx, errors, requests
 
 
 def fields(p):
-    return p.locator(".runtime-popover-fields select").evaluate_all(
-        "els=>els.map(e=>e.value)"
+    return p.evaluate(
+        "() => { const {provider,model,effort}=window.readRuntime();return [provider,model,effort]; }"
     )
 
 
@@ -188,19 +196,22 @@ def choose(p, name):
 
 def open_panel(p):
     p.locator("[data-chip=model] button").first.click()
-    p.locator(".tsm-root").wait_for()
+    p.locator(".tsm-edit-btn").wait_for()
 
 
 def check(b, url, width):
     p, ctx, errors, requests = launch(b, url, width)
     r = p.locator(".tsm-root")
-    assert fields(p) == ["", "", ""] and r.locator(".tsm-preset-item").count() == 5
+    assert (
+        fields(p) == ["chatgpt", "terra", ""]
+        and r.locator(".tsm-preset-item").count() == 5
+    )
     assert p.locator(".runtime-mcp-manage").is_visible()
     assert p.locator("dialog[open]").evaluate("el=>el.clientWidth>=el.scrollWidth-1")
     first = r.locator(".tsm-preset-item").first
     first.focus()
     p.keyboard.press("ArrowDown")
-    assert fields(p) == ["", "", ""]
+    assert fields(p) == ["chatgpt", "terra", ""]
     p.keyboard.press("Enter")
     p.locator(".tsm-applying").wait_for(state="detached", timeout=20000)
     assert fields(p) == ["chatgpt", "luna", "low"]
@@ -220,7 +231,8 @@ def check(b, url, width):
     assert p.locator("select[aria-label=Provider]").is_visible()
     p.select_option('select[aria-label="Runtime model"]', "terra")
     p.select_option('select[aria-label="Reasoning effort"]', "high")
-    choose(p, "Simple picker")
+    p.keyboard.press("Escape")
+    open_panel(p)
     assert "terra" in r.locator(".tsm-current-row").inner_text()
     p.keyboard.press("Escape")
     open_panel(p)
@@ -273,12 +285,12 @@ def failure(b, url):
         fields(p) == ["chatgpt", "sol", "medium"]
         and p.locator(".runtime-speed-badge").get_attribute("data-speed") == "ultrafast"
     )
-    assert p.locator("select[aria-label=Provider]").is_visible()
-    assert "restored" in p.locator(".tsm-root").inner_text()
+    assert not p.locator("select[aria-label=Provider]").count()
+    assert "Unavailable" in p.locator(".tsm-root").inner_text()
     assert not errors and not requests
     p.wait_for_timeout(100)
     ctx.close()
-    print("PASS missing catalog restores previous runtime")
+    print("PASS missing catalog leaves runtime unchanged")
 
 
 def adaptive(b, url):
@@ -357,7 +369,7 @@ def drag_selection(b, url):
         field.evaluate("e=>e.value.slice(e.selectionStart,e.selectionEnd)")
         == "Highlight me"
     )
-    assert fields(p) == ["", "", ""]
+    assert fields(p) == ["chatgpt", "terra", ""]
     p.mouse.click(*outside)
     d.wait_for(state="detached")
     open_panel(p)
@@ -373,32 +385,22 @@ def drag_selection(b, url):
 
 
 def guards(b, url):
-    p, ctx, errors, requests = launch(b, url, 390)
-    model = p.locator('select[aria-label="Runtime model"]')
-    r = p.locator(".tsm-root")
-    # Isolate actual host control states without sending or mutating a real session.
-    model.evaluate("s=>s.disabled=true")
-    p.wait_for_timeout(80)
-    assert all(x.is_disabled() for x in r.locator(".tsm-preset-item").all())
-    assert r.get_by_text("high", exact=True).is_enabled()
-    model.evaluate("s=>{s.disabled=false;s.selectedIndex=-1}")
-    p.wait_for_timeout(80)
-    assert r.locator(".tsm-preset-item").first.is_disabled()
-    assert fields(p) == ["", "", ""] and model.evaluate("s=>s.selectedIndex") == -1
-    model.evaluate('s=>s.setAttribute("aria-label","renamed")')
-    p.wait_for_timeout(90)
-    assert not r.count() and p.locator("select[aria-label=Provider]").is_visible()
-    p.keyboard.press("Escape")
-    p.evaluate("localStorage.setItem('term-simple-models:v1:/ui','{')")
-    p.locator("[data-chip=model] button").first.click()
-    r.locator(".tsm-edit-btn").wait_for()
-    assert not requests and not errors
-    ctx.close()
-    print("PASS lock, unlisted model, selector drift and malformed storage")
-
-
-def suffix(b, url):
     p, ctx, errors, requests = launch(b, url, 1100)
+    assert not p.locator("select[aria-label=Provider]").count()
+    before = fields(p)
+    for _ in range(3):
+        choose(p, "Full picker")
+        assert not p.locator(".tsm-root").count()
+        assert p.locator("select[aria-label=Provider]").is_visible()
+        p.keyboard.press("Escape")
+        open_panel(p)
+        assert p.locator(".tsm-root").count() == 1 and fields(p) == before
+    assert not errors and not requests
+    ctx.close()
+    print("PASS public picker teardown and native fallback")
+
+
+def existing_sessions(p, url):
     rows = [
         dict(
             id=f"s{i}",
@@ -427,6 +429,16 @@ def suffix(b, url):
 
     def sessions(route):
         for row in rows:
+            if (
+                "selected_only=1" in route.request.url
+                and "selected_session=" + row["id"] in route.request.url
+            ):
+                return route.fulfill(
+                    json={
+                        "selected_session": row,
+                        "selected_transcript": {"bodies": {"rev": 1, "messages": []}},
+                    }
+                )
             if "/" + row["id"] in route.request.url:
                 return route.fulfill(json={**row, "session": row, "messages": []})
         route.fulfill(json={"sessions": rows, "data": rows})
@@ -434,6 +446,11 @@ def suffix(b, url):
     p.route("**/v1/sessions**", sessions)
     p.goto(url)
     p.wait_for_timeout(500)
+
+
+def suffix(b, url):
+    p, ctx, errors, requests = launch(b, url, 1100)
+    existing_sessions(p, url)
     for title in ["Chat A", "Chat B", "Chat C"]:
         p.locator("#sidebar").get_by_text(title, exact=True).first.click()
         p.wait_for_timeout(350)
@@ -457,23 +474,26 @@ def slow(b, url):
     p.locator(".tsm-root").get_by_text("Code", exact=True).click()
     p.wait_for_timeout(200)
     p.keyboard.press("Escape")
-    p.wait_for_timeout(5300)
-    assert len(held) == 1 and p.locator("dialog.tsm-applying").is_visible()
+    assert len(held) == 1 and not p.locator(".tsm-root").count()
+    assert fields(p) == ["chatgpt", "sol", "medium"]
     held[0].fulfill(json={"data": MODELS["other"]})
-    p.locator(".tsm-applying").wait_for(state="detached")
+    open_panel(p)
+    p.get_by_text("Code", exact=True).first.wait_for()
     assert fields(p) == ["other", "sonnet", "high"]
     assert not errors and not requests
     p.wait_for_timeout(100)
     ctx.close()
-    print("PASS 5.5s provider discovery and Escape")
+    print("PASS pending discovery survives closing the picker")
 
 
 def active(b, url):
     p, ctx, errors, requests = launch(b, url, 1100)
     held = []
     posts = []
-    choose(p, "Smart")
-    p.keyboard.press("Escape")
+    existing_sessions(p, url)
+    p.locator("#sidebar").get_by_text("Chat A", exact=True).first.click()
+    p.wait_for_timeout(350)
+    p.route("**/runtime/effort", lambda r: r.fulfill(json={"status": "queued"}))
     p.unroute("**/v1/responses*")
     p.route("**/v1/responses*", lambda route: held.append(route))
     p.on(
@@ -511,7 +531,8 @@ def first_use(b, url):
     choose(p, "Full picker")
     p.locator("select[aria-label=Provider]").select_option("chatgpt")
     p.locator('select[aria-label="Runtime model"]').select_option("sol")
-    choose(p, "Simple picker")
+    p.keyboard.press("Escape")
+    open_panel(p)
     choose(p, "Add current")
     root.locator(".tsm-input").first.fill("Daily")
     choose(p, "Save")
