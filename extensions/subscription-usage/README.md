@@ -12,23 +12,25 @@ _Fictional usage numbers on a throwaway server, stock term-llm UI._
 
 ## Install
 
+For new installs and ongoing updates, use the [standalone repository](https://github.com/keegangeorge/term-llm-subscription-usage). This compatibility snapshot is not synced with that repository.
+
 Run these on the machine that serves your term-llm web UI, as the same user.
 
 1. Install the extension:
 
    ```bash
-   term-llm extensions install term-llm/term-llm-contrib/extensions/subscription-usage
+   term-llm extensions install keegangeorge/term-llm-subscription-usage
    ```
 
 2. Install the widget that reads the limits. It's a small Python server that term-llm starts on demand, and `extensions install` doesn't copy it:
 
    ```bash
-   git clone --depth 1 https://github.com/term-llm/term-llm-contrib.git
+   git clone --depth 1 https://github.com/keegangeorge/term-llm-subscription-usage.git
    mkdir -p ~/.config/term-llm/widgets/subscription-usage
-   cp -R term-llm-contrib/extensions/subscription-usage/widget/. ~/.config/term-llm/widgets/subscription-usage/
+   cp -R term-llm-subscription-usage/widget/. ~/.config/term-llm/widgets/subscription-usage/
    ```
 
-   If you already cloned `term-llm-contrib`, skip the clone step. Restart `term-llm serve`, or reload widgets with `POST <base>/admin/widgets/reload`.
+   If you already cloned `term-llm-subscription-usage`, skip the clone step. Restart `term-llm serve`, or reload widgets with `POST <base>/admin/widgets/reload`.
 
 3. In **Settings → Extensions**, select **Rescan files** if needed, enable **Subscription usage**, then **Save and reload UI**.
 
@@ -44,7 +46,7 @@ Sign in to whichever providers you use on that server. The widget caches results
 
 ## Maintenance
 
-The default extension directory is `~/.config/term-llm/extensions/subscription-usage/`. If you already installed it from `keegangeorge/term-llm-subscription-usage`, keep using `update` to follow that repo.
+The default extension directory is `~/.config/term-llm/extensions/subscription-usage/`. Existing installs do not migrate automatically. `update` follows the original source, including `term-llm-contrib`. To switch, remove the old extension first and install from the standalone repository.
 
 ```bash
 term-llm extensions update subscription-usage

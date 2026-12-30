@@ -10,17 +10,19 @@ _Fictional chat and document on a throwaway server, stock term-llm UI._
 
 ## Install
 
+For new installs and ongoing updates, use the [standalone repository](https://github.com/keegangeorge/term-llm-md-viewer). This compatibility snapshot is not synced with that repository.
+
 Run this on the machine that serves your term-llm web UI, as the same user:
 
 ```bash
-term-llm extensions install term-llm/term-llm-contrib/extensions/md-viewer
+term-llm extensions install keegangeorge/term-llm-md-viewer
 ```
 
 Review the prompts. In **Settings → Extensions**, select **Rescan files** if needed, enable **Markdown viewer**, then **Save and reload UI**. Click any `.md` link under `/files/` in a chat to open it.
 
 ## Maintenance
 
-The default extension directory is `~/.config/term-llm/extensions/md-viewer/`. If you already installed it from `keegangeorge/term-llm-md-viewer`, keep using `update` to follow that repo.
+The default extension directory is `~/.config/term-llm/extensions/md-viewer/`. Existing installs do not migrate automatically. `update` follows the original source, including `term-llm-contrib`. To switch, remove the old extension first and install from the standalone repository.
 
 ```bash
 term-llm extensions update md-viewer

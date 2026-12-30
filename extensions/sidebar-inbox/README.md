@@ -18,12 +18,14 @@ _Fictional threads and PR on a throwaway server, stock term-llm UI._
 
 ## Install
 
+For new installs and ongoing updates, use the [standalone repository](https://github.com/keegangeorge/term-llm-sidebar-inbox). This compatibility snapshot is not synced with that repository.
+
 Run these on the machine that serves your term-llm web UI, as the same user.
 
 1. Install the extension:
 
    ```bash
-   term-llm extensions install term-llm/term-llm-contrib/extensions/sidebar-inbox
+   term-llm extensions install keegangeorge/term-llm-sidebar-inbox
    ```
 
    The installer flags access to the sign-in token. On direct connections, Sidebar inbox reads the `term_llm_token` cookie to authorize requests to the same term-llm server. Review `main.js` before enabling it.
@@ -31,12 +33,12 @@ Run these on the machine that serves your term-llm web UI, as the same user.
 2. Install the optional widget that stores open times, parked threads and followed PRs. It's a small Python server that term-llm starts on demand, and `extensions install` doesn't copy it:
 
    ```bash
-   git clone --depth 1 https://github.com/term-llm/term-llm-contrib.git
+   git clone --depth 1 https://github.com/keegangeorge/term-llm-sidebar-inbox.git
    mkdir -p ~/.config/term-llm/widgets/sidebar-inbox
-   cp -R term-llm-contrib/extensions/sidebar-inbox/widget/. ~/.config/term-llm/widgets/sidebar-inbox/
+   cp -R term-llm-sidebar-inbox/widget/. ~/.config/term-llm/widgets/sidebar-inbox/
    ```
 
-   If you already cloned `term-llm-contrib`, skip the clone step. Restart `term-llm serve`, or reload widgets with `POST <base>/admin/widgets/reload`.
+   If you already cloned `term-llm-sidebar-inbox`, skip the clone step. Restart `term-llm serve`, or reload widgets with `POST <base>/admin/widgets/reload`.
 
 3. In **Settings → Extensions**, select **Rescan files** if needed, enable **Sidebar inbox**, then **Save and reload UI**.
 
@@ -46,7 +48,7 @@ The widget needs Python 3. PR following also needs the [`gh`](https://cli.github
 
 ## Maintenance
 
-The default extension directory is `~/.config/term-llm/extensions/sidebar-inbox/`. If you already installed it from `keegangeorge/term-llm-sidebar-inbox`, keep using `update` to follow that repo.
+The default extension directory is `~/.config/term-llm/extensions/sidebar-inbox/`. Existing installs do not migrate automatically. `update` follows the original source, including `term-llm-contrib`. To switch, remove the old extension first and install from the standalone repository.
 
 ```bash
 term-llm extensions update sidebar-inbox
