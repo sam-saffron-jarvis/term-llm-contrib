@@ -1,0 +1,5 @@
+title: Viewed images
+description: Preview images inspected by view_image inside collapsed tool cards.
+format_version: 1
+js: main.js
+css: style.css

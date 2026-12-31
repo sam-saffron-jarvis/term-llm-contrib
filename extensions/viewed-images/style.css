@@ -1,0 +1,49 @@
+.viewed-images {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.25rem 0.75rem 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.viewed-images > button {
+  flex: 0 0 auto;
+  scroll-snap-align: center;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+.viewed-images > button img {
+  display: block;
+  width: 5rem;
+  height: 5rem;
+  object-fit: cover;
+}
+.viewed-images > button:only-child img {
+  width: auto;
+  height: auto;
+  max-height: 12rem;
+  max-width: min(20rem, 65vw);
+  object-fit: contain;
+}
+.viewed-images-row {
+  position: relative;
+}
+.viewed-images-arrow {
+  position: absolute;
+  top: 45%;
+  transform: translateY(-50%);
+  width: 2rem;
+  height: 2rem;
+  cursor: pointer;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: 1.5rem/1 sans-serif;
+}
+.viewed-images-arrow:first-of-type {
+  left: 0.25rem;
+}
+.viewed-images-arrow:last-of-type {
+  right: 0.25rem;
+}

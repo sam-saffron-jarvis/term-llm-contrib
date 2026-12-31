@@ -73,6 +73,12 @@
       "source": "keegangeorge/term-llm-varnish",
       "title": "Varnish",
       "description": "A light and dark theme for term-llm Web with frosted panels, seven accent colors and a command palette."
+    },
+    {
+      "id": "viewed-images",
+      "source": "term-llm/term-llm-contrib/extensions/viewed-images",
+      "title": "Viewed images",
+      "description": "Preview images inspected by view_image inside collapsed tool cards. Requires the tool group decoration API."
     }
   ]
 }

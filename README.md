@@ -20,6 +20,7 @@ Check each README for maturity, requirements and setup.
 | [Skills](extensions/term-skills/) | Web extension | Edit `SKILL.md` and its files from the sidebar, preview arguments, and review AI drafts before saving. |
 | [Subscription usage](https://github.com/keegangeorge/term-llm-subscription-usage) | Web extension | See Codex, Claude and Gemini plan limits and reset times in the sidebar. Requires a separate Python 3 widget on the server. |
 | [Varnish](https://github.com/keegangeorge/term-llm-varnish) | Web extension | A light and dark theme for term-llm Web with frosted panels, seven accent colors and a command palette. |
+| [Viewed images](extensions/viewed-images/) | Web extension | Preview inspected images inside collapsed tool cards. |
 | [Stream Deck](streamdeck/) | OpenDeck plugin for Linux | Shows term-llm Hub activity on a Stream Deck. Try it without hardware with `make -C streamdeck preview`. |
 
 ## Install web extensions
