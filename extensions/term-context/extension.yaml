@@ -1,0 +1,5 @@
+title: Context window
+description: Move the context meter to the chat header. Click to open the native Context window.
+format_version: 1
+js: main.js
+css: style.css

@@ -1,0 +1,49 @@
+button.term-context:where(:not([hidden])) {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  min-height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--text);
+  background: transparent;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+  cursor: pointer;
+  anchor-name: --term-context;
+}
+@media (hover: hover) {
+  .term-context:hover { background: var(--header-action-bg-hover); }
+}
+.term-context:focus-visible { outline: 2px solid var(--accent-blue); }
+.term-context[data-tone='warm'] { color: var(--accent-amber); }
+.term-context[data-tone='hot'] { color: var(--danger); }
+.term-context span:last-child { color: var(--text-muted); }
+.term-context-ring {
+  width: 16px;
+  height: 16px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: conic-gradient(currentColor var(--fill), color-mix(in oklab, var(--text) 17%, transparent) 0);
+  mask: radial-gradient(transparent 5px, black 6px);
+}
+@media (max-width: 480px) {
+  button.term-context { font-size: 0.78rem; padding: 0; }
+  .term-context-ring { display: none; }
+}
+
+/* Keep the native trigger as the card's positioning reference without
+   reserving a composer slot or adding a second keyboard stop. */
+body:has(.term-context:not([hidden])) button.context-meter {
+  position: fixed;
+  visibility: hidden;
+  position-anchor: --term-context;
+  inset: 8px 12px auto auto;
+  top: anchor(top, 8px);
+  right: anchor(right, 12px);
+}
