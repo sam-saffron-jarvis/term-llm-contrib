@@ -172,7 +172,7 @@ function attach(ui, messages) {
     const list = el('div', 'tb-rows'),
       foot = el('div', 'tb-foot');
     function pager(label, dir) {
-      const b = button('chip-popover-item tb-earlier', label, () => more(dir), label);
+      const b = button('tb-item tb-earlier', label, () => more(dir), label);
       b.hidden = true;
       return b;
     }
@@ -251,7 +251,7 @@ function attach(ui, messages) {
       c.later.hidden = !source?.nextAfter;
       const buttons = (source?.prompts || []).map((item) => {
         const b = button(
-          'chip-popover-item',
+          'tb-item',
           `Prompt ${item.ordinal ?? ''}: ${item.snippet}`,
           () => jump(item, source, browse?.params || query),
           el('small', '', item.ordinal ?? '·'),

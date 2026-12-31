@@ -1,4 +1,4 @@
-/* The Web app supplies the theme, .btn, .header-action and .chip-popover-item. */
+/* The Web app supplies the theme, .btn and .header-action. */
 .tb-nav {
   position: absolute;
   inset-inline: 0;
@@ -290,13 +290,34 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
-.tb-card .chip-popover-item {
+/* The host's picker styles may not be loaded when Bookends opens. */
+.tb-item {
+  appearance: none;
+  display: flex;
+  align-items: center;
   gap: 0.65rem;
-  padding: 0.62rem;
-  white-space: normal;
-  line-height: 1.35;
-  justify-content: flex-start;
+  width: 100%;
   min-height: 38px;
+  padding: 0.62rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+}
+@media (hover: none), (pointer: coarse) {
+  .tb-item {
+    min-height: 44px;
+  }
+}
+.tb-item:hover,
+.tb-item:focus {
+  background: var(--surface-3);
 }
 .tb-card .tb-earlier {
   color: var(--text-muted);
@@ -331,7 +352,7 @@
 .tb-rows [aria-current='true']:hover {
   background: var(--surface-3);
 }
-.tb-rows .chip-popover-item:focus-visible {
+.tb-item:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
@@ -385,7 +406,7 @@ dialog.tb-dialog {
   .tb-dialog .tb-card {
     padding: 0.48rem 0.52rem max(0.5rem, var(--safe-bottom));
   }
-  .tb-dialog .tb-rows .chip-popover-item {
+  .tb-dialog .tb-rows .tb-item {
     padding: 0.8rem 0.65rem;
   }
 }
