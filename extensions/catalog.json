@@ -67,6 +67,12 @@
       "source": "keegangeorge/term-llm-subscription-usage",
       "title": "Subscription usage",
       "description": "See Codex, Claude and Gemini plan limits and reset times in the sidebar. Requires a separate Python 3 widget on the server."
+    },
+    {
+      "id": "varnish",
+      "source": "keegangeorge/term-llm-varnish",
+      "title": "Varnish",
+      "description": "A light and dark theme for term-llm Web with frosted panels, seven accent colors and a command palette."
     }
   ]
 }
