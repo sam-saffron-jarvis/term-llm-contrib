@@ -1,16 +1,15 @@
 # Context window
 
-See **36% · 200k** in the chat header without opening the composer meter.
-Tap for tokens in context, free space and the full window. When term-llm
-reports an auto-compaction point, the panel also shows how many tokens
-remain before it. The composer meter and its actions are unchanged.
+Move the context meter from the composer to the chat header. Click
+**36% · 200k** to open the native Context window, including **Compact now**
+and **Session stats**. Disable the extension to restore the composer ring.
 
 `~` marks estimates. An unknown window shows just the used token count.
 An empty chat or missing usage shows nothing. The figures update when the
 host reports new usage, not from cumulative billing or cache totals.
 
 Requires term-llm Web with `ui.header.mount` and `ui.onContextUsageChanged`
-(tested on v0.9.172) and a browser with the Popover API.
+(tested on v0.9.172) and the native `button.context-meter` trigger.
 
 ```sh
 term-llm extensions install term-llm/term-llm-contrib/extensions/term-context

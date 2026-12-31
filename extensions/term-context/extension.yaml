@@ -1,5 +1,5 @@
 title: Context window
-description: Show the current context percentage and window size in the chat header. Tap for token counts and compaction headroom.
+description: Move the context meter to the chat header. Click to open the native Context window.
 format_version: 1
 js: main.js
 css: style.css
