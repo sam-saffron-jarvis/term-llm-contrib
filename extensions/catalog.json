@@ -14,6 +14,12 @@
       "description": "Jump between your prompts in long conversations on desktop or mobile."
     },
     {
+      "id": "term-context",
+      "source": "term-llm/term-llm-contrib/extensions/term-context",
+      "title": "Context window",
+      "description": "Move the context meter to the chat header. Click to open the native Context window."
+    },
+    {
       "id": "term-cost",
       "source": "term-llm/term-llm-contrib/extensions/term-cost",
       "title": "Conversation cost",
