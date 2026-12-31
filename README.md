@@ -10,6 +10,7 @@ Check each README for maturity, requirements and setup.
 | [Dot (`/dot`)](skills/dot/) | Skill | Saves a short task checkpoint in SQLite so you can pick it up in a fresh chat. |
 | [Agents](extensions/term-agent-studio/) | Web extension | Browse native agents, edit your own and override built-in defaults without copying their files. |
 | [Bookends](extensions/term-bookends/) | Web extension | Jump between your prompts in long conversations on desktop or mobile. |
+| [Context window](extensions/term-context/) | Web extension | See the percentage used and the context window size in the chat header. |
 | [Conversation cost](extensions/term-cost/) | Web extension | See chat costs by agent. |
 | [Jobs](extensions/term-jobs/) | Web extension | Inspect scheduled runs, compare output and control recurring jobs. |
 | [Markdown viewer](extensions/md-viewer/) | Web extension | Open Markdown files alongside the chat that linked them. |
